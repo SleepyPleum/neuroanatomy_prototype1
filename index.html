@@ -69,6 +69,8 @@ main{max-width:1280px;margin:0 auto;padding:28px 20px 48px}
 .t3d{display:grid!important;place-items:center;font:600 26px Poppins,sans-serif;color:var(--navy)}
 #brain3d{display:block;width:100%;height:440px;touch-action:none;cursor:grab}
 .hint3d{margin:6px 0 0;font-size:14px;color:var(--soft)}
+#half-btn{background:var(--bg)}
+#half-btn.on{background:var(--navy);color:#fff}
 .thumb span{font-size:14px}
 .thumb.on{border-color:var(--navy)}
 @media(max-width:600px){.thumbs{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -141,9 +143,9 @@ footer{max-width:1280px;margin:0 auto;padding:0 20px 32px;font-size:13px;color:v
       <div>
         <div class="thumbs" id="view-thumbs"></div>
         <div class="stage" id="view-stage"></div>
-        <div class="stage" id="view-3d" hidden><canvas id="brain3d"></canvas><p class="hint3d">Drag to rotate, scroll or pinch to zoom, tap a lobe for its description.</p></div>
+        <div class="stage" id="view-3d" hidden><button class="tab" id="half-btn" aria-pressed="false">Show left half only</button><canvas id="brain3d"></canvas><p class="hint3d">Drag to rotate, scroll or pinch to zoom, tap a lobe for its description.</p></div>
         <div class="chips" id="view-chips"></div>
-        <p class="note">Photos are cropped from your mockup. The 3D brain is a simple computer-made model; a scanned cadaver brain model can replace it later.</p>
+        <p class="note">Photos are cropped from your mockup. The 3D brain is a real brain surface built from MRI (average of 152 adults). Use "Show left half only" and turn it to see the inside face and the cingulate gyrus.</p>
       </div>
     </div>
   </section>
@@ -208,11 +210,12 @@ footer{max-width:1280px;margin:0 auto;padding:0 20px 32px;font-size:13px;color:v
 <footer>
   MRI images: ICBM 152 Nonlinear Asymmetric 2009c template (Fonov et al., NeuroImage 2011), obtained via TemplateFlow.
   Copyright (C) 1993&ndash;2004 Louis Collins, McConnell Brain Imaging Centre, Montreal Neurological Institute, McGill University.
-  Brain photos: from the original project mockup.
+  3D brain surface and regions built from the same template and its FreeSurfer atlas. Brain photos: from the original project mockup.
 </footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="brain-mesh.js"></script>
 <script>
 {
 let view3d=null,loc3d=null;
@@ -323,7 +326,7 @@ const VIEWS={
   medial:{label:'Medial (bisected)',vb:'0 0 225 185',draw:()=>photo('medial',225,185),
     pins:[['cingulate',100,62],['cc',86,77],['fornix',96,91],['thalamus',112,100],['hypothalamus',82,108],['midbrain',121,114],['pons',110,135],['medulla',124,165],['cerebellum',160,138]]},
 };
-const BRAIN3D_PINS=[['frontal'],['parietal'],['temporal'],['occipital'],['cerebellum'],['brainstem']];
+const BRAIN3D_PINS=[['frontal'],['parietal'],['temporal'],['occipital'],['cingulate'],['cerebellum'],['brainstem']];
 
 /* =====================================================================
    5. TRACTS (page 3)
@@ -332,12 +335,12 @@ const BRAIN3D_PINS=[['frontal'],['parietal'],['temporal'],['occipital'],['cerebe
    Tract positions are MNI [x, y] in mm at that slice.
    ===================================================================== */
 const LEVELS=[
-  {k:'cortex',  label:'Cerebral cortex',  box:[-75,75,-110,75],x:360,y:0,  w:140,h:173,y3:.72,labelLeft:true},
-  {k:'ic',      label:'Internal capsule', box:[-75,75,-110,75],x:280,y:125,w:140,h:173,y3:.3},
-  {k:'midbrain',label:'Midbrain',         box:[-35,35,-55,15], x:215,y:285,w:105,h:105,y3:.02},
-  {k:'pons',    label:'Pons',             box:[-30,30,-60,0],  x:160,y:375,w:95, h:95, y3:-.32},
-  {k:'medulla', label:'Medulla',          box:[-25,25,-70,-20],x:110,y:460,w:85, h:85, y3:-.65},
-  {k:'cord',    label:'Upper spinal cord',box:[-15,15,-61,-31],x:60, y:540,w:75, h:75, y3:-1.2},
+  {k:'cortex',  label:'Cerebral cortex',  box:[-75,75,-110,75],x:360,y:0,  w:140,h:173,z:55,labelLeft:true},
+  {k:'ic',      label:'Internal capsule', box:[-75,75,-110,75],x:280,y:125,w:140,h:173,z:8},
+  {k:'midbrain',label:'Midbrain',         box:[-35,35,-55,15], x:215,y:285,w:105,h:105,z:-12},
+  {k:'pons',    label:'Pons',             box:[-30,30,-60,0],  x:160,y:375,w:95, h:95, z:-30},
+  {k:'medulla', label:'Medulla',          box:[-25,25,-70,-20],x:110,y:460,w:85, h:85, z:-50},
+  {k:'cord',    label:'Upper spinal cord',box:[-15,15,-61,-31],x:60, y:540,w:75, h:75, z:-70},
 ];
 // mm (MNI x, y) -> position on the stacked picture
 const onLevel=(L,[a,b])=>[L.x+(a-L.box[0])/(L.box[1]-L.box[0])*L.w, L.y+(L.box[3]-b)/(L.box[3]-L.box[2])*L.h];
@@ -487,90 +490,68 @@ function renderHisto(t){
 }
 
 /* ----- 3D BRAIN (Three.js) -----
-   A computer-made brain: each hemisphere is a squashed sphere with wavy
-   grooves (sulci) pushed into it. Every vertex is tagged with its lobe,
-   so a click can tell which lobe was hit. Axes: x = left(-)/right(+),
-   y = up, z = front(+)/back(-). */
+   A real brain surface, made from the ICBM152 MRI template (average of 152
+   adults). brain-mesh.js holds it packed as text: corner positions in
+   quarter-millimetres, the triangles, and a region number for every corner
+   (taken from the template's FreeSurfer brain atlas).
+   Axes: MNI x (left-/right+) -> three x, MNI z (up) -> three y,
+         MNI y (front) -> three z.  1 unit = 100 mm.                     */
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const TAN=[.87,.72,.57],HL=[.80,.22,.18];
+const mm=(x,y,z)=>new THREE.Vector3(x*.01,z*.01,(y+18)*.01);
+const BASE={cerebellum:[.80,.64,.52],brainstem:[.93,.83,.70]},TISSUE=[.90,.76,.64],HL=[.80,.22,.18];
 
-function makeHemisphere(side){
-  const geo=new THREE.SphereGeometry(1,144,108),pos=geo.attributes.position,n=pos.count;
-  const lobes=new Array(n),shade=new Float32Array(n),v=new THREE.Vector3();
-  for(let i=0;i<n;i++){
-    v.fromBufferAttribute(pos,i);const {x,y,z}=v;
-    const lateral=x*side>0;
-    let X=(lateral?x:x*.18)*.5,Y=y*.55,Z=z*.95;     // flat medial face
-    if(Y<0)Y*=.85;                                  // flatter underside
-    const sl=-.02+.18*Z;                            // height of lateral sulcus
-    const cs=.15-.3*Y;                              // front edge of parietal lobe (central sulcus)
-    let groove=0;
-    if(lateral&&Math.abs(x)>.3&&Z>-.35&&Z<.75)groove+=Math.exp(-((Y-sl)**2)/.0015)*.07;
-    if(Y>0)groove+=Math.exp(-((Z-cs)**2)/.0012)*.045;
-    if(!lateral)groove=0;
-    const nse=Math.sin(9*x+2.2*Math.sin(6*z))*Math.sin(9*y+2.1*Math.sin(7*x))*Math.sin(9*z+2*Math.sin(6*y));
-    const sulc=Math.pow(1-Math.abs(nse),10);         // thin lines where the wave crosses zero
-    const len=Math.hypot(X,Y,Z),k=1-(.045*sulc+groove)/len;
-    pos.setXYZ(i,X*k+side*.1,Y*k+.35,Z*k);
-    lobes[i]=lateral&&Math.abs(x)>.15&&Y<sl&&Y<.05&&Z>-.5&&Z<.55?'temporal':Z<-.55?'occipital':Z>cs?'frontal':'parietal';
-    shade[i]=Math.max(.35,1-.55*sulc-groove*6);
-  }
+let brainData=null;                       // decoded once, shared by both viewers
+function loadBrain(){
+  if(brainData)return brainData;
+  const M=window.BRAIN_MESH,bytes=Uint8Array.from(atob(M.data),c=>c.charCodeAt(0)),buf=bytes.buffer;
+  const q=new Int16Array(buf.slice(0,M.nv*6)),pos=new Float32Array(M.nv*3);
+  for(let i=0;i<M.nv;i++){const v=mm(q[i*3]/4,q[i*3+1]/4,q[i*3+2]/4);pos.set([v.x,v.y,v.z],i*3)}
+  let off=M.nv*6;const isz=M.idx32?4:2;
+  const index=M.idx32?new Uint32Array(buf.slice(off,off+M.nf*3*isz)):new Uint16Array(buf.slice(off,off+M.nf*3*isz));
+  off+=M.nf*3*isz;
+  const region=Array.from(new Uint8Array(buf.slice(off,off+M.nv)),n=>M.labels[n]);
+  // shade: how deep in a groove (sulcus) each corner is, 255 = on top of a gyrus
+  const shade=Float32Array.from(new Uint8Array(buf.slice(off+M.nv,off+2*M.nv)),n=>n/255);
+  return brainData={pos,index,region,shade};
+}
+function makeBrainMesh(see){
+  const {pos,index,region,shade}=loadBrain(),geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  geo.setIndex(new THREE.BufferAttribute(index,1));
   geo.computeVertexNormals();
-  geo.setAttribute('color',new THREE.BufferAttribute(new Float32Array(n*3),3));
-  const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85}));
-  mesh.userData={lobes,shade};
+  geo.setAttribute('color',new THREE.BufferAttribute(new Float32Array(pos.length),3));
+  const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:0,side:THREE.DoubleSide,
+    transparent:see,opacity:see?.13:1,depthWrite:!see});
+  const mesh=new THREE.Mesh(geo,mat);mesh.userData={region,shade};
   return mesh;
 }
-function paintHemisphere(mesh,id){
-  const {lobes,shade}=mesh.userData,c=mesh.geometry.attributes.color;
-  for(let i=0;i<lobes.length;i++){
-    const base=lobes[i]===id?TAN.map((t,j)=>t*.45+HL[j]*.55):TAN;
-    c.setXYZ(i,base[0]*shade[i],base[1]*shade[i],base[2]*shade[i]);
+function paintBrain(mesh,id){
+  const {region:r,shade}=mesh.userData,c=mesh.geometry.attributes.color;
+  for(let i=0;i<r.length;i++){
+    const base=BASE[r[i]]||TISSUE;
+    const col=r[i]===id?base.map((t,j)=>t*.35+HL[j]*.65):base;
+    c.setXYZ(i,col[0]*shade[i],col[1]*shade[i],col[2]*shade[i]);
   }
   c.needsUpdate=true;
 }
-function makeCerebellum(){
-  const geo=new THREE.SphereGeometry(1,96,72),pos=geo.attributes.position,v=new THREE.Vector3();
-  for(let i=0;i<pos.count;i++){
-    v.fromBufferAttribute(pos,i);
-    const k=1-.035*(.5+.5*Math.sin(70*v.y));        // thin folia stripes
-    pos.setXYZ(i,v.x*.55*k,v.y*.27*k-.24,v.z*.36*k-.6);
-  }
-  geo.computeVertexNormals();
-  const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0xc79a72,roughness:.9}));
-  m.userData.id='cerebellum';return m;
-}
-function makeStem(withCord){
-  const g=new THREE.Group(),mat=new THREE.MeshStandardMaterial({color:0xd8b48e,roughness:.85});
-  const stem=new THREE.Mesh(new THREE.CylinderGeometry(.13,.1,1,32),mat);
-  stem.position.set(0,-.35,-.18);stem.rotation.x=.2;
-  const pons=new THREE.Mesh(new THREE.SphereGeometry(.17,32,24),mat);
-  pons.position.set(0,-.3,-.1);pons.scale.set(1,1.1,.9);
-  g.add(stem,pons);
-  if(withCord){const cord=new THREE.Mesh(new THREE.CylinderGeometry(.08,.07,.9,24),mat);cord.position.set(0,-1.25,-.27);g.add(cord)}
-  g.children.forEach(c=>c.userData.id='brainstem');
-  return g;
-}
-// A scene with a brain in it, drawn on one canvas
+// A scene with the brain in it, drawn on one canvas
 function makeScene(canvas,{see,camPos,target}){
   const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
-  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(38,1,.1,50);
+  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(36,1,.1,50);
   camera.position.set(...camPos);
-  scene.add(new THREE.HemisphereLight(0xffffff,0x6b5a4a,.75));
-  const sun=new THREE.DirectionalLight(0xffffff,.7);sun.position.set(3,4,2);camera.add(sun);scene.add(camera);
-  const hemis=[makeHemisphere(-1),makeHemisphere(1)];
-  const parts=[...hemis,makeCerebellum(),makeStem(see)];
-  parts.forEach(p=>scene.add(p));
-  if(see)scene.traverse(o=>{if(o.isMesh){o.material.transparent=true;o.material.opacity=.16;o.material.depthWrite=false}});
+  scene.add(new THREE.HemisphereLight(0xfff6ee,0x5a4a40,.65));
+  const key=new THREE.DirectionalLight(0xffffff,.75);key.position.set(2,3,3);camera.add(key);
+  const rim=new THREE.DirectionalLight(0xffe2cc,.3);rim.position.set(-3,1,-2);camera.add(rim);
+  scene.add(camera);
+  const brain=makeBrainMesh(see);scene.add(brain);
   const controls=new THREE.OrbitControls(camera,canvas);
   controls.target.set(...target);controls.enableDamping=true;controls.autoRotate=!reduceMotion;controls.autoRotateSpeed=1.2;
-  controls.enablePan=false;controls.minDistance=1.8;controls.maxDistance=8;
-  const sc={scene,camera,renderer,controls,hemis,parts,canvas,
-    highlight(id){
-      hemis.forEach(h=>paintHemisphere(h,id));
-      scene.traverse(o=>{if(o.isMesh&&o.userData.id)o.material.emissive=new THREE.Color(o.userData.id===id?0x7a1a12:0x000000)});
-    },
+  controls.enablePan=false;controls.minDistance=1.4;controls.maxDistance=7;
+  const sc={scene,camera,renderer,controls,brain,canvas,
+    highlight(id){paintBrain(brain,id)},
+    // Cut the brain down the middle (keep x <= 0) to show the inner, medial face
+    setHalf(on){renderer.localClippingEnabled=true;brain.material.clippingPlanes=on?[new THREE.Plane(new THREE.Vector3(-1,0,0),.002)]:[];brain.material.needsUpdate=true},
     render(){
       const w=canvas.clientWidth,h=canvas.clientHeight;
       if(!w)return;
@@ -578,40 +559,43 @@ function makeScene(canvas,{see,camPos,target}){
       controls.update();renderer.render(scene,camera);
     }};
   sc.highlight(null);
-  // Stop spinning once the person grabs it
-  controls.addEventListener('start',()=>controls.autoRotate=false);
+  controls.addEventListener('start',()=>controls.autoRotate=false);   // stop spinning once grabbed
   return sc;
 }
 
-if(window.THREE&&THREE.OrbitControls){
+if(window.THREE&&THREE.OrbitControls&&window.BRAIN_MESH){
   /* Page 1: the clickable 3D brain */
-  view3d=makeScene($('#brain3d'),{see:false,camPos:[2.4,1.1,2.2],target:[0,.1,0]});
+  view3d=makeScene($('#brain3d'),{see:false,camPos:[-2.5,.55,.7],target:[0,.08,0]});
   const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();let down=null;
   const cvs=$('#brain3d');
   cvs.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
   cvs.addEventListener('pointerup',e=>{
-    if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;
+    if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;   // a drag, not a tap
     const r=cvs.getBoundingClientRect();
     ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
     ray.setFromCamera(ndc,view3d.camera);
-    const hit=ray.intersectObjects(view3d.parts,true)[0];
-    if(!hit)return;
-    const id=hit.object.userData.lobes?hit.object.userData.lobes[hit.face.a]:hit.object.userData.id;
-    select($('#p-views'),id);
+    const hit=ray.intersectObject(view3d.brain)[0];
+    const id=hit&&view3d.brain.userData.region[hit.face.a];
+    if(id&&DATA[id])select($('#p-views'),id);
   });
 
-  /* Page 3: see-through brain with the tract drawn inside it */
-  loc3d=makeScene($('#loc3d'),{see:true,camPos:[3.2,.2,2.6],target:[0,-.35,0]});
+  $('#half-btn').addEventListener('click',e=>{
+    const on=e.currentTarget.getAttribute('aria-pressed')!=='true';
+    e.currentTarget.setAttribute('aria-pressed',on);e.currentTarget.classList.toggle('on',on);
+    view3d.setHalf(on);
+  });
+
+  /* Page 3: see-through brain with the tract drawn inside it, in real MNI positions */
+  loc3d=makeScene($('#loc3d'),{see:true,camPos:[-2.6,.1,2.0],target:[0,-.2,0]});
   let tractObj=null;
   loc3d.setTract=(t,level)=>{
-    if(tractObj){loc3d.scene.remove(tractObj)}
+    if(tractObj)loc3d.scene.remove(tractObj);
     tractObj=new THREE.Group();
-    // mm -> model units (the brainstem in the model is drawn a little wider than life)
-    const p3=LEVELS.map(L=>{const [a,b]=t.lv[L.k][0],stem=L.k!=='cortex'&&L.k!=='ic';
-      return stem?new THREE.Vector3(a*.012,L.y3,(b+25)*.012-.16):new THREE.Vector3(a*.0095,L.y3,(b+17)*.0095)});
-    const mat=new THREE.MeshStandardMaterial({color:t.color,emissive:t.color,emissiveIntensity:.35});
-    tractObj.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p3),120,.028,10),mat));
-    p3.forEach((p,i)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(LEVELS[i].k===level?.075:.045,16,12),LEVELS[i].k===level?new THREE.MeshBasicMaterial({color:0xffffff}):mat);m.position.copy(p);tractObj.add(m)});
+    const p3=LEVELS.map(L=>{const [x,y]=t.lv[L.k][0];return mm(x,y,L.z)});
+    const [rx,ry]=t.start||t.end;p3.push(mm(rx,ry,-72));                // nerve root at the cord
+    const mat=new THREE.MeshStandardMaterial({color:t.color,emissive:t.color,emissiveIntensity:.4});
+    tractObj.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p3),160,.022,10),mat));
+    LEVELS.forEach((L,i)=>{const on=L.k===level,m=new THREE.Mesh(new THREE.SphereGeometry(on?.06:.035,16,12),on?new THREE.MeshBasicMaterial({color:0xffffff}):mat);m.position.copy(p3[i]);tractObj.add(m)});
     loc3d.scene.add(tractObj);
   };
   const loop=()=>{
