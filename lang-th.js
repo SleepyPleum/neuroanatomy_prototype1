@@ -68,7 +68,7 @@ data:{
     clin:"Temporal lobe epilepsy เป็นโรคลมชักเฉพาะที่ (focal epilepsy) ที่พบบ่อยที่สุดในผู้ใหญ่ สาเหตุที่พบบ่อยคือ mesial temporal sclerosis ผู้ป่วยมักมี déjà vu รู้สึกมีอะไรตีขึ้นจากลิ้นปี่ และขยับปากเป็นจังหวะ (automatism)<br>รอยโรคที่ Meyer's loop ทำให้มองไม่เห็นลานสายตาส่วนบนหนึ่งในสี่ด้านตรงข้าม (superior quadrantanopia)<br>Herpes simplex encephalitis มักเกิดที่กลีบขมับ<br>Uncal herniation กดเส้นประสาทสมองคู่ที่ 3 ทำให้รูม่านตาขยาย<br>รอยโรค amygdala ทั้งสองข้างทำให้เกิด Klüver-Bucy syndrome และ hippocampus จะฝ่อตั้งแต่ระยะแรกของโรคอัลไซเมอร์"},
   occipital:{th:"สมองกลีบท้ายทอย",
     fn:"การมองเห็น Primary visual cortex อยู่ตามแนว calcarine sulcus",
-    loc:"อยู่หลังต่อ parieto-occipital sulcus ที่ผิวด้านใน (medial surface) มี calcarine sulcus แบ่ง cuneus (ด้านบน) ออกจาก lingual gyrus (ด้านล่าง)",
+    loc:"อยู่ด้านหลัง parieto-occipital sulcus ที่ผิวด้านใน (medial surface) มี calcarine sulcus แบ่ง cuneus (ด้านบน) ออกจาก lingual gyrus (ด้านล่าง)",
     more:"Primary visual cortex คือ area 17 (striate cortex ซึ่งเห็นแถบ stria of Gennari ได้ด้วยตาเปล่า) Cuneus รับภาพจากลานสายตาส่วนล่าง ส่วน lingual gyrus รับภาพจากลานสายตาส่วนบน บริเวณ V4 รับรู้สี และ V5 (MT) รับรู้การเคลื่อนไหว",
     blood:"PCA (calcarine branch) ส่วนขั้วท้ายทอย (occipital pole) ได้เลือดจาก MCA ด้วย จึงอธิบายภาวะ macular sparing ได้ส่วนหนึ่ง",
     clin:"PCA stroke ทำให้เกิด contralateral homonymous hemianopia (มองไม่เห็นลานสายตาครึ่งเดียวกันในตาทั้งสองข้าง) มักยังเห็นตรงกลางได้ (macular sparing)<br>รอยโรคทั้งสองข้างทำให้ตาบอดจากเปลือกสมอง (cortical blindness) บางรายปฏิเสธว่าตาบอด (Anton syndrome)<br>รอยโรคที่ fusiform gyrus ทำให้จำหน้าคนไม่ได้ (prosopagnosia)<br>Left PCA stroke ที่ลามถึง splenium ทำให้อ่านไม่ได้แต่ยังเขียนได้ (alexia without agraphia)"},
