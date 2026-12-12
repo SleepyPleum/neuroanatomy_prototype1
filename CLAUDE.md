@@ -1,0 +1,23 @@
+# Neuroanatomy learning app (prototype)
+
+A one-stop neuroanatomy web app for medical students, built to reduce "neurophobia".
+Plain HTML/CSS/JavaScript, no build step: open `index.html` in a browser
+(or use VS Code's Live Server extension).
+
+## Pages (hash routes in index.html)
+1. `#views`    Brain views: 3D brain (Three.js r128 from CDN) + superior/lateral/inferior/medial photos with tap-for-description labels
+2. `#sections` Horizontal / coronal / sagittal sections (drawn SVG placeholders for dissected-brain photos)
+3. `#tracts`   Tracts chosen by system (motor: corticospinal; sensory: dorsal column-medial lemniscus, spinothalamic), cortex -> brainstem -> spinal cord, with 3D localizer and medulla histology sketch
+4. `#compare`  Brain section vs Imaging / Histo (MRI T1, T2, myelin stain)
+
+## Where things live in index.html
+- `DATA`: every structure's name, function and clinical correlation
+- `SECTIONS`, `VIEWS`: drawings/photos and label pin positions
+- `LEVELS`, `SYSTEMS`, `TRACTS`: tract paths per level
+- "3D BRAIN (Three.js)" block: procedural brain, lobe picking, tract tube
+- `img/`: photos cropped from the original mockup (low resolution, to be replaced)
+
+## Working with the owner
+- The owner is learning JavaScript and wants to write code themselves: explain and guide, and don't hand over finished code unless asked.
+- The owner has no biology background: supply accurate neuroanatomy content (name, function, clinical correlation).
+- Keep the mockup look: gray top bar, lavender background, navy headers, pale green description panel.

@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neuroanatomy prototype 1</title>
+<meta name="claude:search" content="A clickable prototype of a neuroanatomy learning website for medical students. It has four screens: brain views, labelled brain sections, nerve tracts by system with a rotatable 3D localizer and a brainstem histology box, and a side-by-side brain section versus imaging comparison. Tapping a label shows the structure's name, function and clinical correlation. Gray, lavender and navy interface with drawn brain illustrations.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Fira+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ---------- Colours (light | dark) taken from the mockups ---------- */
+:root{
+  color-scheme:light dark;
+  --bar:light-dark(#6c6f7a,#33353e);
+  --bg:light-dark(#d8dae6,#1c1d26);
+  --tray:light-dark(#eeedf3,#272833);
+  --card:light-dark(#eef7ea,#24302a);
+  --ink:light-dark(#24252d,#e6e7ef);
+  --soft:light-dark(#5b5d68,#a9abb8);
+  --navy:light-dark(#2e2669,#5b52c4);
+  --note:light-dark(#8b1212,#f19a9a);
+  --box:light-dark(#cbd9ee,#2a3447);
+  --active:#c0392b;
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Fira Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.desc-head,nav a{font-family:Poppins,system-ui,sans-serif}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--active);outline-offset:2px}
+
+/* ---------- Top bar ---------- */
+header{background:var(--bar);color:#fff;padding:14px 24px;display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center}
+header h1{margin:0;font-size:22px;font-weight:600}
+nav{display:flex;flex-wrap:wrap;gap:6px}
+nav a{color:#fff;text-decoration:none;padding:10px 14px;border-radius:6px;font-size:15px;min-height:44px;display:flex;align-items:center}
+nav a:hover{background:rgba(255,255,255,.12)}
+nav a.on{background:var(--navy)}
+
+main{max-width:1280px;margin:0 auto;padding:28px 20px 48px}
+.page{display:none}
+.page.on{display:block}
+.intro{margin:0 0 20px;font-size:28px;line-height:1.15;font-weight:600}
+.note{color:var(--note);font-size:15px;margin:14px 0 0}
+
+/* ---------- Layout grids ---------- */
+.grid{display:grid;grid-template-columns:300px minmax(0,1fr);gap:28px;align-items:start}
+.grid.three{grid-template-columns:300px minmax(0,1fr) 280px}
+@media(max-width:1050px){.grid.three{grid-template-columns:300px minmax(0,1fr)}.grid.three .side{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:20px}}
+@media(max-width:760px){.grid,.grid.three{grid-template-columns:minmax(0,1fr)}.grid.three .side{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- Description card (same on every page) ---------- */
+.desc{background:var(--card);position:sticky;top:16px}
+.desc-head{background:var(--bar);color:#fff;text-align:center;padding:16px;font-size:17px}
+.desc-body{padding:18px}
+.desc-body dt{color:var(--soft);font-size:14px;font-weight:500;margin-top:12px}
+.desc-body dt:first-child{margin-top:0}
+.desc-body dd{margin:2px 0 0;font-size:16px}
+.desc-body dd.name{font-family:Poppins,sans-serif;font-size:20px;font-weight:600;line-height:1.25}
+.desc-body .empty{color:var(--soft)}
+
+/* ---------- Stage (where drawings live) ---------- */
+.stage{background:var(--tray);border-radius:4px;padding:12px}
+.stage svg{display:block;width:100%;height:auto;max-height:520px}
+.thumbs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.thumb{background:var(--tray);border:2px solid transparent;border-radius:4px;padding:6px;color:var(--ink)}
+.thumb svg,.thumb .t3d{width:100%;height:90px;display:block}
+.t3d{display:grid!important;place-items:center;font:600 26px Poppins,sans-serif;color:var(--navy)}
+#brain3d{display:block;width:100%;height:440px;touch-action:none;cursor:grab}
+.hint3d{margin:6px 0 0;font-size:14px;color:var(--soft)}
+.thumb span{font-size:14px}
+.thumb.on{border-color:var(--navy)}
+@media(max-width:600px){.thumbs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.tab{border:0;background:var(--tray);color:var(--ink);padding:10px 16px;border-radius:6px;min-height:44px}
+.tab.on{background:var(--navy);color:#fff}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chips .hint{width:100%;color:var(--note);font-weight:500;font-size:15px}
+.chip{border:1px solid var(--soft);background:transparent;color:var(--ink);border-radius:999px;padding:8px 14px;min-height:40px;font-size:15px}
+.chip.on{background:var(--active);border-color:var(--active);color:#fff}
+
+/* SVG parts */
+.pin{cursor:pointer}
+.pin circle{fill:var(--navy);stroke:#fff;stroke-width:2}
+.pin text{fill:#fff;font:700 9px Poppins,sans-serif;text-anchor:middle;pointer-events:none}
+.pin:hover circle,.pin.on circle{fill:var(--active)}
+.pin.on circle{r:10}
+.skin{fill:#d8b28a;stroke:#93704f;stroke-width:2}
+.gyri path{fill:none;stroke:#a2774f;stroke-width:2.2;opacity:.75;stroke-linecap:round}
+.sulcus{fill:none;stroke:#6b4a2f;stroke-width:3;stroke-linecap:round}
+.nerve{fill:none;stroke:#efe3cf;stroke-width:5;stroke-linecap:round}
+.cbl{fill:#c99d74;stroke:#93704f;stroke-width:2}
+.stem{fill:#d4ad86;stroke:#93704f;stroke-width:2}
+
+/* ---------- Tracts page ---------- */
+.side{display:flex;flex-direction:column;gap:20px}
+.box{background:var(--box);border:3px solid var(--bar)}
+.box h3{margin:0;padding:8px 12px;font-size:15px;font-weight:500;color:var(--soft)}
+.box canvas{display:block;width:100%;height:240px;touch-action:none;cursor:grab}
+.box svg{display:block;width:100%;height:auto}
+.level{cursor:pointer}
+.level:hover .slab,.level.on .slab{stroke:var(--active);stroke-width:3}
+.lvl-label{font:500 15px "Fira Sans",sans-serif;fill:var(--ink)}
+.level.on .lvl-label{fill:var(--active)}
+
+/* ---------- Compare page ---------- */
+.split{display:grid;grid-template-columns:minmax(0,1fr) 3px minmax(0,1fr);gap:28px}
+.split .rule{background:var(--ink)}
+.colhead{background:var(--navy);color:#fff;text-align:center;font:500 20px "Fira Sans",sans-serif;padding:12px;margin-bottom:14px}
+@media(max-width:760px){.split{grid-template-columns:minmax(0,1fr)}.split .rule{display:none}}
+.compare-desc{margin-top:24px;position:static}
+
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Neuroanatomy prototype 1</h1>
+  <nav>
+    <a href="#views">1. Brain views</a>
+    <a href="#sections">2. Brain sections</a>
+    <a href="#tracts">3. Tracts by system</a>
+    <a href="#compare">4. Section vs imaging</a>
+  </nav>
+</header>
+
+<main>
+  <!-- PAGE 1: whole-brain views -->
+  <section class="page" id="p-views">
+    <p class="intro">Explore the whole brain from four sides</p>
+    <div class="grid">
+      <aside class="desc"></aside>
+      <div>
+        <div class="thumbs" id="view-thumbs"></div>
+        <div class="stage" id="view-stage"></div>
+        <div class="stage" id="view-3d" hidden><canvas id="brain3d"></canvas><p class="hint3d">Drag to rotate, scroll or pinch to zoom, tap a lobe for its description.</p></div>
+        <div class="chips" id="view-chips"></div>
+        <p class="note">Photos are cropped from your mockup. The 3D brain is a simple computer-made model; a scanned cadaver brain model can replace it later.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE 2: sections in three planes -->
+  <section class="page" id="p-sections">
+    <p class="intro">Brain sections in every plane</p>
+    <div class="grid">
+      <aside class="desc"></aside>
+      <div>
+        <div class="tabs" id="sec-tabs"></div>
+        <div class="stage" id="sec-stage"></div>
+        <div class="chips" id="sec-chips"></div>
+        <p class="note">Prototype note: photos of the dissected brain go here. Tap any label for its description.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE 3: tracts -->
+  <section class="page" id="p-tracts">
+    <p class="intro">Follow a tract from cortex to spinal cord</p>
+    <div class="grid three">
+      <aside class="desc"></aside>
+      <div>
+        <div class="tabs" id="sys-tabs"></div>
+        <div class="chips" id="tract-chips" style="margin:0 0 12px"></div>
+        <div class="stage" id="tract-stage"></div>
+        <p class="note">Tap a level to see what the tract does there. The drawing shows the tract for the RIGHT side of the body.</p>
+      </div>
+      <div class="side">
+        <div class="box">
+          <h3>3D localization (drag to rotate)</h3>
+          <canvas id="loc3d"></canvas>
+        </div>
+        <div class="box">
+          <h3>Histology: open medulla (myelin stain sketch)</h3>
+          <div id="histo"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE 4: section vs imaging -->
+  <section class="page" id="p-compare">
+    <div class="tabs" id="cmp-tabs"></div>
+    <div class="split">
+      <div>
+        <div class="colhead">Brain section</div>
+        <div class="stage" id="cmp-left"></div>
+      </div>
+      <div class="rule"></div>
+      <div>
+        <div class="colhead">Imaging / Histo</div>
+        <div class="tabs" id="mode-tabs"></div>
+        <div class="stage" id="cmp-right"></div>
+      </div>
+    </div>
+    <aside class="desc compare-desc"></aside>
+    <p class="note">Prototype note: real MRI slices and stained sections at the same level will replace these drawings.</p>
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+let view3d=null,loc3d=null;
+/* =====================================================================
+   1. CONTENT: every structure the app can describe
+   ===================================================================== */
+const DATA = {
+  frontal:{name:'Frontal lobe',fn:'Planning, decision making, personality and behaviour. Also holds the primary motor cortex (voluntary movement) and, usually on the left, Broca\'s area for speech production.',clin:'Damage can change personality and cause disinhibition, weakness of the opposite side of the body, or difficulty producing speech (expressive aphasia).'},
+  parietal:{name:'Parietal lobe',fn:'Body sensation (touch, pain, position) in the postcentral gyrus, and awareness of space and where the body is.',clin:'A right parietal lesion often causes hemineglect: the patient ignores the left side of the world. Lesions also cause loss of sensation on the opposite side.'},
+  temporal:{name:'Temporal lobe',fn:'Hearing (primary auditory cortex), language comprehension (Wernicke\'s area) and memory (the hippocampus on its medial side).',clin:'Temporal lobe epilepsy is the most common focal epilepsy in adults. Damage to Meyer\'s loop causes loss of the upper quarter of vision on the opposite side.'},
+  occipital:{name:'Occipital lobe',fn:'Vision. The primary visual cortex lies along the calcarine sulcus.',clin:'A posterior cerebral artery stroke causes contralateral homonymous hemianopia (loss of the same half of vision in both eyes), often sparing central (macular) vision.'},
+  central:{name:'Central sulcus',fn:'The groove that separates the frontal lobe from the parietal lobe. Motor cortex lies in front of it, sensory cortex behind it.',clin:'A key landmark that neurosurgeons locate before operating, to avoid damaging motor cortex.'},
+  precentral:{name:'Precentral gyrus',fn:'Primary motor cortex. Each part controls a body region, mapped as the motor homunculus (leg near the midline, face lowest).',clin:'Damage gives upper motor neuron weakness on the opposite side. Anterior cerebral artery stroke hits the leg area; middle cerebral artery stroke hits face and arm.'},
+  longfiss:{name:'Longitudinal fissure',fn:'The deep cleft separating the left and right hemispheres. It contains the falx cerebri, a fold of dura.',clin:'In subfalcine herniation, a swollen hemisphere pushes the cingulate gyrus under the falx and can compress the anterior cerebral artery.'},
+  latsulcus:{name:'Lateral (Sylvian) sulcus',fn:'Separates the temporal lobe from the frontal and parietal lobes. The insula lies hidden deep inside it.',clin:'The middle cerebral artery runs in this fissure, so MCA strokes affect the cortex around it.'},
+  broca:{name:'Broca\'s area',fn:'Inferior frontal gyrus of the dominant (usually left) hemisphere. Produces fluent speech.',clin:'Broca\'s aphasia: slow, effortful, broken speech, while understanding is mostly kept.'},
+  wernicke:{name:'Wernicke\'s area',fn:'Posterior superior temporal gyrus of the dominant hemisphere. Understands spoken and written language.',clin:'Wernicke\'s aphasia: fluent speech that makes little sense, and poor comprehension. Patients are often unaware of the problem.'},
+  cerebellum:{name:'Cerebellum',fn:'Coordinates movement, balance and motor learning. It works on the same side of the body.',clin:'Lesions cause ataxia on the same side, intention tremor and trouble with rapid alternating movements. Alcohol damages the midline vermis, causing an unsteady wide-based gait.'},
+  olfactory:{name:'Olfactory bulb (CN I)',fn:'Receives smell fibres that pass through the cribriform plate of the skull.',clin:'Head trauma that fractures the cribriform plate causes loss of smell (anosmia). Loss of smell is also an early sign of Parkinson\'s disease.'},
+  optic:{name:'Optic chiasm',fn:'Where fibres from the nasal half of each retina cross, so each side of the brain sees the opposite visual field.',clin:'A pituitary tumour pressing from below causes bitemporal hemianopia: loss of both outer visual fields ("tunnel vision").'},
+  mammillary:{name:'Mammillary bodies',fn:'Small bumps under the hypothalamus that are part of the memory circuit (Papez circuit), receiving input via the fornix.',clin:'Damaged in Wernicke-Korsakoff syndrome from thiamine (vitamin B1) deficiency, often in chronic alcohol use, causing severe memory loss.'},
+  midbrain:{name:'Midbrain',fn:'Top part of the brainstem. Contains nuclei for eye movement (CN III and IV), the substantia nigra, and visual and auditory reflex centres (colliculi).',clin:'Loss of dopamine neurons in the substantia nigra causes Parkinson\'s disease. Weber syndrome: CN III palsy with weakness of the opposite side.'},
+  pons:{name:'Pons',fn:'Middle brainstem. Relays signals from cortex to cerebellum, holds nuclei of cranial nerves V to VIII, and helps regulate breathing.',clin:'Basilar artery occlusion damaging the front of the pons causes locked-in syndrome: the patient is awake but can only move the eyes vertically.'},
+  medulla:{name:'Medulla oblongata',fn:'Lowest brainstem. Controls heart rate, blood pressure and breathing, and holds nuclei of cranial nerves IX to XII. Motor fibres cross here.',clin:'Lateral medullary (Wallenberg) syndrome from PICA blockage. Downward herniation of the cerebellar tonsils compresses the medulla and can stop breathing.'},
+  cc:{name:'Corpus callosum',fn:'The largest bundle of fibres connecting the left and right hemispheres so they can share information.',clin:'Sometimes cut (callosotomy) to stop seizures spreading. Damage gives "split-brain" signs, such as not being able to name an object held in the left hand.'},
+  cingulate:{name:'Cingulate gyrus',fn:'Part of the limbic system, sitting just above the corpus callosum. Involved in emotion, motivation, pain and attention.',clin:'Pushed under the falx in subfalcine herniation. Changes in its activity are studied in depression and chronic pain.'},
+  fornix:{name:'Fornix',fn:'An arch of white matter carrying output from the hippocampus to the mammillary bodies. Part of the memory circuit.',clin:'Damage (for example during surgery for a colloid cyst near it) can cause problems forming new memories.'},
+  thalamus:{name:'Thalamus',fn:'The relay station of the brain. Almost all sensory information (except smell) passes through it on the way to the cortex.',clin:'A thalamic stroke causes loss of sensation on the opposite side and can later produce severe burning pain (Dejerine-Roussy syndrome).'},
+  hypothalamus:{name:'Hypothalamus',fn:'Keeps the body in balance: temperature, hunger, thirst, sleep cycles, and hormones through the pituitary gland.',clin:'Tumours such as craniopharyngioma can disturb it, causing diabetes insipidus (too little ADH) or problems with growth and puberty.'},
+  fourthv:{name:'Fourth ventricle',fn:'A fluid (CSF) space between the pons/medulla in front and the cerebellum behind. Drains into the space around the brain.',clin:'Childhood tumours here (medulloblastoma, ependymoma) can block CSF flow and cause hydrocephalus.'},
+  caudate:{name:'Caudate nucleus',fn:'Part of the basal ganglia that curves alongside the lateral ventricle. Helps start and control movement, and supports learning.',clin:'Shrinks in Huntington\'s disease, which makes the lateral ventricles look widened ("boxcar ventricles") on imaging.'},
+  putamen:{name:'Putamen',fn:'Outer part of the lentiform nucleus (basal ganglia). Helps regulate movement.',clin:'The most common site of bleeding in long-term high blood pressure (hypertensive haemorrhage).'},
+  gp:{name:'Globus pallidus',fn:'Inner part of the lentiform nucleus and the main output of the basal ganglia. Looks paler because many myelinated fibres pass through it.',clin:'A target for deep brain stimulation in Parkinson\'s disease and dystonia. Damaged in carbon monoxide poisoning.'},
+  ic:{name:'Internal capsule',fn:'A V-shaped band of white matter between the basal ganglia and thalamus. Its posterior limb carries the motor (corticospinal) and sensory fibres.',clin:'A small (lacunar) stroke here can cause pure weakness of the whole opposite side of the body, because the fibres are packed tightly together.'},
+  lv:{name:'Lateral ventricle',fn:'A C-shaped CSF-filled space in each hemisphere. The choroid plexus inside makes cerebrospinal fluid.',clin:'Enlarges in hydrocephalus. Widening is also seen when brain tissue shrinks, as in Huntington\'s or Alzheimer\'s disease.'},
+  brainstem:{name:'Brainstem',fn:'Midbrain, pons and medulla. Connects the brain to the spinal cord, carries every motor and sensory tract, holds cranial nerve nuclei III to XII, and controls breathing, heart rate and consciousness.',clin:'Brainstem strokes give "crossed" signs: cranial nerve problems on one side with body weakness or sensory loss on the other side.'},
+  insula:{name:'Insula',fn:'Cortex hidden deep in the lateral sulcus. Involved in taste, awareness of body feelings (interoception) and emotion.',clin:'Often involved in middle cerebral artery strokes, which commonly damage the insular cortex.'},
+};
+
+/* =====================================================================
+   2. DRAWINGS: small helpers
+   ===================================================================== */
+// Random numbers that are the same every time (so drawings don't change)
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+// Wiggly lines that look like gyri, clipped inside a brain outline
+function gyri(seed,[x0,y0,x1,y1],n){
+  const r=rng(seed);let d='';
+  for(let i=0;i<n;i++){
+    let x=x0+r()*(x1-x0),y=y0+r()*(y1-y0);d+=`M${x|0} ${y|0}`;
+    for(let k=0;k<3;k++){
+      const a=r()*6.28,l=12+r()*14,nx=x+Math.cos(a)*l,ny=y+Math.sin(a)*l;
+      d+=` Q${(x+nx)/2+(r()-.5)*16|0} ${(y+ny)/2+(r()-.5)*16|0} ${nx|0} ${ny|0}`;x=nx;y=ny;
+    }
+  }
+  return `<path d="${d}"/>`;
+}
+function brainSkin(id,shape,box,n){
+  return `<defs><clipPath id="clip-${id}">${shape}</clipPath></defs>
+  <g class="skin">${shape}</g><g class="gyri" clip-path="url(#clip-${id})">${gyri(id.length*97,box,n)}</g>`;
+}
+// Numbered, clickable pins
+function pinsSvg(pins){
+  return pins.map(([id,x,y],i)=>`<g class="pin" data-id="${id}" tabindex="0" role="button" aria-label="${DATA[id].name}" transform="translate(${x} ${y})"><title>${DATA[id].name}</title><circle r="8"/><text dy="3.2">${i+1}</text></g>`).join('');
+}
+function chipsHtml(pins){
+  return '<span class="hint">Tap for description</span>'+pins.map(([id],i)=>`<button class="chip" data-id="${id}">${i+1}. ${DATA[id].name}</button>`).join('');
+}
+// Draw the left half once and mirror it to the right (brains are symmetric)
+const mirror=s=>s+`<g transform="translate(300 0) scale(-1 1)">${s}</g>`;
+const F=c=>`style="fill:${c}"`;
+
+/* Colour sets for the same section: cadaver photo, MRI T1, MRI T2, myelin stain */
+const PAL={
+  cadaver:{label:'Cadaver',bg:'var(--tray)',gray:'#b98f6a',white:'#f0e2c8',csf:'#4a372b',deep:'#a07a58',pale:'#d8bd9c',line:'#7b5a40'},
+  t1:{label:'MRI T1',bg:'#050505',gray:'#7c7c7c',white:'#d4d4d4',csf:'#151515',deep:'#8e8e8e',pale:'#a9a9a9',line:'#2a2a2a'},
+  t2:{label:'MRI T2',bg:'#050505',gray:'#a9a9a9',white:'#505050',csf:'#f2f2f2',deep:'#7c7c7c',pale:'#6a6a6a',line:'#222'},
+  myelin:{label:'Myelin stain',bg:'#f7f3ec',gray:'#dccbdd',white:'#2f2a58',csf:'#f7f3ec',deep:'#bfa6c6',pale:'#6d6192',line:'#9a86a5'},
+};
+
+/* =====================================================================
+   3. SECTIONS: horizontal, coronal, sagittal (one drawing, any palette)
+   ===================================================================== */
+const SECTIONS={
+  horizontal:{label:'Horizontal',vb:'0 0 300 340',
+    draw:p=>`<rect width="300" height="340" ${F(p.bg)}/>
+      <ellipse cx="150" cy="170" rx="125" ry="155" ${F(p.gray)}/>
+      <ellipse cx="150" cy="170" rx="110" ry="140" ${F(p.white)}/>
+      <rect x="148" y="12" width="4" height="52" ${F(p.bg)}/><rect x="148" y="278" width="4" height="52" ${F(p.bg)}/>
+      <rect x="147" y="178" width="6" height="44" ${F(p.csf)}/>
+      ${mirror(`
+        <path d="M146 92 C132 95 128 108 132 140 L146 146Z" ${F(p.csf)}/>
+        <path d="M146 232 C132 240 124 258 120 275 L128 276 C134 260 140 248 146 244Z" ${F(p.csf)}/>
+        <ellipse cx="122" cy="125" rx="9" ry="18" ${F(p.gray)}/>
+        <ellipse cx="84" cy="165" rx="13" ry="36" ${F(p.deep)}/>
+        <ellipse cx="100" cy="168" rx="6" ry="24" ${F(p.pale)}/>
+        <ellipse cx="134" cy="200" rx="14" ry="24" ${F(p.gray)}/>
+        <ellipse cx="58" cy="170" rx="6" ry="40" ${F(p.gray)}/>`)}`,
+    pins:[['cc',150,76],['lv',139,118],['caudate',121,126],['ic',112,186],['putamen',82,150],['gp',100,172],['thalamus',134,208],['insula',58,172]]},
+  coronal:{label:'Coronal',vb:'0 0 300 280',
+    draw:p=>`<rect width="300" height="280" ${F(p.bg)}/>
+      <ellipse cx="150" cy="140" rx="125" ry="118" ${F(p.gray)}/>
+      <ellipse cx="150" cy="140" rx="108" ry="100" ${F(p.white)}/>
+      <rect x="148" y="22" width="4" height="46" ${F(p.bg)}/>
+      <rect x="147" y="122" width="6" height="40" ${F(p.csf)}/>
+      ${mirror(`
+        <path d="M146 84 C132 82 124 90 126 102 L146 108Z" ${F(p.csf)}/>
+        <ellipse cx="122" cy="104" rx="9" ry="13" ${F(p.gray)}/>
+        <ellipse cx="88" cy="138" rx="13" ry="26" ${F(p.deep)}/>
+        <ellipse cx="102" cy="142" rx="6" ry="17" ${F(p.pale)}/>
+        <ellipse cx="60" cy="140" rx="5" ry="28" ${F(p.gray)}/>
+        <path d="M27 160 L57 163 L57 168 L27 171Z" ${F(p.bg)}/>`)}`,
+    pins:[['cc',150,76],['lv',137,95],['caudate',119,108],['ic',111,124],['putamen',84,146],['gp',102,148],['insula',60,132],['latsulcus',38,166]]},
+  sagittal:{label:'Sagittal (midline)',vb:'0 0 320 280',
+    draw:p=>`<rect width="320" height="280" ${F(p.bg)}/>
+      <ellipse cx="258" cy="215" rx="44" ry="32" ${F(p.gray)}/>
+      <path d="M222 215 L286 205 M238 218 L282 230 M244 210 L272 189" style="stroke:${p.white};stroke-width:3;fill:none"/>
+      <path d="M160 168 L210 168 L212 195 C218 210 218 235 208 245 L206 275 L180 275 L178 245 C162 235 160 210 168 195Z" ${F(p.gray)}/>
+      <ellipse cx="178" cy="220" rx="22" ry="24" ${F(p.gray)}/>
+      <path d="M212 200 L232 214 L212 232Z" ${F(p.csf)}/>
+      <path d="M30 120 C30 50 110 18 180 22 C250 26 300 70 296 130 C294 170 270 185 240 178 L200 170 L150 175 C110 180 60 175 40 160 C32 150 30 135 30 120Z" ${F(p.gray)}/>
+      <path d="M75 116 C95 58 228 54 256 120" style="stroke:${p.line};stroke-width:2.5;fill:none"/>
+      <path d="M95 118 C110 80 215 75 238 118 C240 130 228 132 222 124 C205 98 125 98 108 125 C100 130 92 128 95 118Z" ${F(p.white)}/>
+      <ellipse cx="185" cy="148" rx="26" ry="14" ${F(p.deep)}/>
+      <ellipse cx="145" cy="166" rx="14" ry="9" ${F(p.deep)}/>
+      <path d="M216 122 C195 128 170 135 150 158" style="stroke:${p.white};stroke-width:5;fill:none"/>`,
+    pins:[['cc',165,95],['cingulate',165,76],['fornix',196,129],['thalamus',190,152],['hypothalamus',143,167],['midbrain',190,182],['pons',176,222],['medulla',193,260],['fourthv',219,215],['cerebellum',266,224]]},
+};
+
+/* =====================================================================
+   4. WHOLE-BRAIN VIEWS (page 1)
+   ===================================================================== */
+const photo=(src,w,h)=>`<image href="img/${src}.jpg" width="${w}" height="${h}"/>`;
+const VIEWS={
+  '3d':{label:'3D brain'},
+  superior:{label:'Superior',vb:'0 0 230 305',draw:()=>photo('superior',230,305),
+    pins:[['frontal',70,62],['precentral',74,122],['central',52,140],['parietal',78,205],['occipital',82,276],['longfiss',117,22]]},
+  lateral:{label:'Lateral',vb:'0 0 245 175',draw:()=>photo('lateral',245,175),
+    pins:[['frontal',52,62],['broca',62,98],['latsulcus',98,100],['central',140,42],['parietal',185,48],['occipital',225,110],['wernicke',172,104],['temporal',118,138]]},
+  inferior:{label:'Inferior',vb:'0 0 210 270',draw:()=>photo('inferior',210,270),
+    pins:[['frontal',58,40],['olfactory',96,58],['optic',104,90],['mammillary',104,113],['midbrain',104,140],['temporal',32,125],['longfiss',105,190],['occipital',52,222]]},
+  medial:{label:'Medial (bisected)',vb:'0 0 225 185',draw:()=>photo('medial',225,185),
+    pins:[['cingulate',100,62],['cc',86,77],['fornix',96,91],['thalamus',112,100],['hypothalamus',82,108],['midbrain',121,114],['pons',110,135],['medulla',124,165],['cerebellum',160,138]]},
+};
+const BRAIN3D_PINS=[['frontal'],['parietal'],['temporal'],['occipital'],['cerebellum'],['brainstem']];
+
+/* =====================================================================
+   5. TRACTS (page 3)
+   pos: [dx, dy] inside each slice. dx -1 = patient's left, +1 = right.
+   dy -1 = front (anterior), +1 = back (posterior).
+   ===================================================================== */
+const LEVELS=[
+  {k:'cortex',label:'Cerebral cortex',cx:330,cy:70,rx:85,ry:58,w:0.7,y:0.72},
+  {k:'ic',label:'Internal capsule',cx:278,cy:178,rx:78,ry:54,w:0.35,y:0.3},
+  {k:'midbrain',label:'Midbrain',cx:226,cy:282,rx:46,ry:32,w:0.15,y:0.02},
+  {k:'pons',label:'Pons',cx:182,cy:368,rx:52,ry:36,w:0.17,y:-0.32},
+  {k:'medulla',label:'Medulla',cx:138,cy:452,rx:38,ry:28,w:0.12,y:-0.65},
+  {k:'cord',label:'Spinal cord',cx:94,cy:536,rx:30,ry:22,w:0.08,y:-1.2},
+];
+const SYSTEMS={
+  motor:{label:'Motor system',tracts:['cst']},
+  sensory:{label:'Sensory system',tracts:['dcml','stt']},
+};
+const TRACTS={
+  cst:{name:'Corticospinal tract',color:'#c0392b',dir:'Descending (motor)',histo:'pyr',
+    fn:'Voluntary, skilled movement, especially fine movements of the fingers.',
+    clin:'A lesion above the crossing (for example an internal capsule stroke) causes weakness of the opposite side of the body with upper motor neuron signs: stiffness (spasticity), brisk reflexes and a positive Babinski sign. A lesion in the spinal cord causes weakness on the same side, below the lesion.',
+    lv:{cortex:[[-.55,-.15],'Starts in the precentral gyrus (primary motor cortex) of the LEFT hemisphere, home of the upper motor neurons including giant Betz cells.'],
+        ic:[[-.3,.2],'Fibres funnel down through the posterior limb of the internal capsule.'],
+        midbrain:[[-.5,-.55],'Runs in the middle part of the cerebral peduncle (crus cerebri) on the front of the midbrain.'],
+        pons:[[-.32,-.5],'Breaks into small bundles scattered among the pontine nuclei in the front (basilar) part of the pons.'],
+        medulla:[[-.3,-.65],'Regroups as the pyramid on the front of the medulla. At the lower end of the medulla about 85 to 90% of fibres cross to the other side (pyramidal decussation).'],
+        cord:[[.55,.15],'Crossed fibres run down the RIGHT lateral corticospinal tract and end on lower motor neurons in the anterior horn, which leave via the ventral root to the muscles.']},
+    end:[.95,-.45]},
+  dcml:{name:'Dorsal column - medial lemniscus',color:'#2471a3',dir:'Ascending (sensory)',histo:'ml',
+    fn:'Fine (discriminative) touch, vibration and conscious proprioception, which is the sense of where your joints are.',
+    clin:'Damage to the dorsal columns causes loss of vibration and position sense on the same side, below the lesion, and a positive Romberg sign (the patient sways with eyes closed). Classic causes are vitamin B12 deficiency (subacute combined degeneration) and tabes dorsalis (neurosyphilis).',
+    start:[.95,.35],
+    lv:{cord:[[.2,.65],'Enters from the RIGHT side of the body through the dorsal root and goes up on the SAME side in the dorsal column (fasciculus gracilis for the leg, cuneatus for the arm).'],
+        medulla:[[-.12,0],'Synapses in nucleus gracilis and cuneatus. The next neurons cross the midline (internal arcuate fibres) and form the LEFT medial lemniscus.'],
+        pons:[[-.25,.15],'The medial lemniscus lies in the back part (tegmentum) of the pons.'],
+        midbrain:[[-.45,.15],'Moves outward in the midbrain tegmentum on its way to the thalamus.'],
+        ic:[[-.28,.38],'Synapses in the VPL nucleus of the thalamus, then rises through the posterior limb of the internal capsule.'],
+        cortex:[[-.5,.15],'Ends in the postcentral gyrus (primary somatosensory cortex).']}},
+  stt:{name:'Spinothalamic tract',color:'#1e8449',dir:'Ascending (sensory)',histo:'stt',
+    fn:'Pain and temperature (lateral spinothalamic tract), plus crude touch and pressure (anterior spinothalamic tract).',
+    clin:'Because it crosses early, inside the cord, a one-sided cord injury (Brown-Sequard syndrome) causes loss of pain and temperature on the OPPOSITE side. Syringomyelia damages the crossing fibres, giving a "cape-like" loss of pain and temperature over both shoulders.',
+    start:[.95,.35],
+    lv:{cord:[[-.6,-.1],'Pain fibres from the RIGHT side synapse in the dorsal horn. The next neurons cross within 1 to 2 segments (anterior white commissure) and go up in the LEFT anterolateral column.'],
+        medulla:[[-.65,.05],'Runs on the outer (lateral) side of the medulla, behind the inferior olive. A lateral medullary stroke here causes pain loss on the opposite side of the body.'],
+        pons:[[-.55,.2],'Stays lateral in the pontine tegmentum, next to the medial lemniscus.'],
+        midbrain:[[-.55,.2],'Lateral midbrain tegmentum, beside the medial lemniscus.'],
+        ic:[[-.28,.38],'Synapses in the VPL nucleus of the thalamus, then rises through the posterior limb of the internal capsule.'],
+        cortex:[[-.5,.15],'Ends in the postcentral gyrus (primary somatosensory cortex).']}},
+};
+
+/* =====================================================================
+   6. STATE + RENDERING
+   ===================================================================== */
+const $=s=>document.querySelector(s);
+const st={view:'3d',plane:'horizontal',sys:'motor',tract:'cst',level:null,cmpPlane:'horizontal',mode:'t1'};
+const tabs=(items,cur,attr)=>Object.entries(items).map(([k,v])=>`<button class="tab${k===cur?' on':''}" data-${attr}="${k}">${v.label}</button>`).join('');
+
+function descHtml(title,fn,clin,extra){
+  if(!title)return '<div class="desc-head">Description</div><div class="desc-body"><p class="empty">Tap a numbered label to see its name, function and clinical correlation.</p></div>';
+  return `<div class="desc-head">Description</div><div class="desc-body"><dl>
+    <dt>Name</dt><dd class="name">${title}</dd>
+    ${extra?`<dt>At this level</dt><dd>${extra}</dd>`:''}
+    <dt>Function</dt><dd>${fn}</dd>
+    <dt>Clinical correlation</dt><dd>${clin}</dd></dl></div>`;
+}
+// Show one structure in the description card of a page, and highlight its pins and chips
+function select(page,id){
+  const d=DATA[id];
+  page.querySelector('.desc').innerHTML=descHtml(d.name,d.fn,d.clin);
+  page.querySelectorAll('[data-id]').forEach(el=>el.classList.toggle('on',el.dataset.id===id));
+  if(page.id==='p-views'&&view3d)view3d.highlight(id);
+}
+const svg=(vb,inner,pins)=>`<svg viewBox="${vb}" role="img">${inner}${pins?pinsSvg(pins):''}</svg>`;
+
+function renderViews(){
+  $('#view-thumbs').innerHTML=Object.entries(VIEWS).map(([k,v])=>`<button class="thumb${k===st.view?' on':''}" data-view="${k}">${v.draw?svg(v.vb,v.draw()):'<span class="t3d">3D</span>'}<span>${v.label}</span></button>`).join('');
+  const v=VIEWS[st.view],is3d=st.view==='3d',pins=is3d?BRAIN3D_PINS:v.pins;
+  $('#view-stage').hidden=is3d;$('#view-3d').hidden=!is3d;
+  $('#view-stage').innerHTML=is3d?'':svg(v.vb,v.draw(),v.pins);
+  $('#view-chips').innerHTML=chipsHtml(pins);
+  select($('#p-views'),pins[0][0]);
+}
+function renderSections(){
+  const s=SECTIONS[st.plane];
+  $('#sec-tabs').innerHTML=tabs(SECTIONS,st.plane,'plane');
+  $('#sec-stage').innerHTML=svg(s.vb,s.draw(PAL.cadaver),s.pins);
+  $('#sec-chips').innerHTML=chipsHtml(s.pins);
+  select($('#p-sections'),s.pins[0][0]);
+}
+function renderCompare(){
+  const s=SECTIONS[st.cmpPlane];
+  $('#cmp-tabs').innerHTML=tabs(SECTIONS,st.cmpPlane,'cplane');
+  $('#mode-tabs').innerHTML=tabs({t1:PAL.t1,t2:PAL.t2,myelin:PAL.myelin},st.mode,'mode');
+  $('#cmp-left').innerHTML=svg(s.vb,s.draw(PAL.cadaver),s.pins);
+  $('#cmp-right').innerHTML=svg(s.vb,s.draw(PAL[st.mode]),s.pins);
+  select($('#p-compare'),s.pins[0][0]);
+}
+
+/* ----- Tract page ----- */
+// Points of the tract on the stacked slices, top (cortex) to bottom (cord)
+function tractPoints(t){
+  const pts=LEVELS.map(L=>{const [dx,dy]=t.lv[L.k][0];return{k:L.k,x:L.cx+dx*L.rx,y:L.cy+dy*L.ry}});
+  const cord=LEVELS[5],extra=t.start||t.end;
+  pts.push({k:'cord',x:cord.cx+extra[0]*cord.rx,y:cord.cy+extra[1]*cord.ry,root:true});
+  return pts;
+}
+function sliceShape(L){
+  const {cx,cy,rx,ry}=L;
+  if(L.k==='cortex'||L.k==='ic')return `<ellipse class="slab" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#b98f6a"/><ellipse cx="${cx}" cy="${cy}" rx="${rx*.86}" ry="${ry*.84}" fill="#f0e2c8"/>`+
+    (L.k==='ic'?`<ellipse cx="${cx-rx*.25}" cy="${cy}" rx="${rx*.09}" ry="${ry*.4}" fill="#a07a58"/><ellipse cx="${cx+rx*.25}" cy="${cy}" rx="${rx*.09}" ry="${ry*.4}" fill="#a07a58"/>`:'');
+  if(L.k==='cord')return `<ellipse class="slab" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#f0e2c8"/><path d="M${cx-14} ${cy-12} Q${cx-4} ${cy} ${cx-12} ${cy+12} M${cx+14} ${cy-12} Q${cx+4} ${cy} ${cx+12} ${cy+12} M${cx-8} ${cy} L${cx+8} ${cy}" stroke="#b98f6a" stroke-width="6" fill="none"/>`;
+  return `<ellipse class="slab" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#d9b994"/><ellipse cx="${cx}" cy="${cy+ry*.45}" rx="${rx*.12}" ry="${ry*.2}" fill="#4a372b"/>`;
+}
+function renderTracts(){
+  $('#sys-tabs').innerHTML=tabs(SYSTEMS,st.sys,'sys');
+  $('#tract-chips').innerHTML=SYSTEMS[st.sys].tracts.map(k=>`<button class="chip${k===st.tract?' on':''}" data-tract="${k}">${TRACTS[k].name}</button>`).join('');
+  const t=TRACTS[st.tract],pts=tractPoints(t);
+  const slices=LEVELS.map(L=>`<g class="level${st.level===L.k?' on':''}" data-level="${L.k}" tabindex="0" role="button" aria-label="${L.label}">
+      ${sliceShape(L)}<line x1="${L.cx}" y1="${L.cy-L.ry}" x2="${L.cx}" y2="${L.cy+L.ry}" stroke="#6c6f7a" stroke-dasharray="3 3"/>
+      <text class="lvl-label" x="${L.cx+L.rx+12}" y="${L.cy+5}">${L.label}</text></g>`).join('');
+  const line=pts.slice(0,6).map(p=>`${p.x},${p.y}`).join(' ');
+  const root=pts[6],cordPt=pts[5];
+  $('#tract-stage').innerHTML=`<svg viewBox="0 0 520 590" role="img" aria-label="${t.name} through six levels">
+    ${slices}
+    <text x="${LEVELS[0].cx-LEVELS[0].rx}" y="18" class="lvl-label">L</text><text x="${LEVELS[0].cx+LEVELS[0].rx-8}" y="18" class="lvl-label">R</text>
+    <polyline points="${line}" fill="none" stroke="${t.color}" stroke-width="4" stroke-linejoin="round" opacity=".9" pointer-events="none"/>
+    <line x1="${cordPt.x}" y1="${cordPt.y}" x2="${root.x}" y2="${root.y}" stroke="${t.color}" stroke-width="4" pointer-events="none"/>
+    ${pts.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="5" fill="${t.color}" stroke="#fff" stroke-width="1.5" pointer-events="none"/>`).join('')}
+  </svg>`;
+  // Description: whole tract, or one level of it
+  const L=st.level&&LEVELS.find(l=>l.k===st.level);
+  $('#p-tracts .desc').innerHTML=descHtml(`${t.name}${L?' at the '+L.label.toLowerCase():''}`,`<b>${t.dir}.</b> ${t.fn}`,t.clin,L?t.lv[L.k][1]:'');
+  renderHisto(t);
+  if(loc3d)loc3d.setTract(t,st.level);
+}
+
+/* Histology sketch of the open medulla, with the active tract highlighted (left side) */
+function renderHisto(t){
+  const on=(part,side)=>t.histo===part&&side==='L'?`fill="${t.color}"`:'fill="#2f2a58"';
+  const half=side=>{const m=side==='R';const g=s=>m?`<g transform="translate(240 0) scale(-1 1)">${s}</g>`:s;return g(`
+      <ellipse cx="102" cy="160" rx="15" ry="12" ${on('pyr',side)}/>
+      <path d="M86 112 C62 106 58 152 86 148" stroke="#2f2a58" stroke-width="5" fill="none"/>
+      <ellipse cx="111" cy="124" rx="6" ry="22" ${on('ml',side)}/>
+      <ellipse cx="56" cy="98" rx="10" ry="8" ${on('stt',side)}/>`)};
+  $('#histo').innerHTML=`<svg viewBox="0 0 240 200" role="img" aria-label="Medulla section">
+    <path d="M40 60 C40 30 80 18 120 18 C160 18 200 30 200 60 C205 110 180 165 120 182 C60 165 35 110 40 60Z" fill="#e9dfee" stroke="#9a86a5"/>
+    <path d="M84 26 L120 64 L156 26Z" fill="#fff"/>
+    ${half('L')}${half('R')}
+    <text x="8" y="16" font-size="13" fill="currentColor">L</text><text x="224" y="16" font-size="13" fill="currentColor">R</text>
+    <g font-size="9.5" fill="currentColor">
+      <text x="120" y="12" text-anchor="middle">4th ventricle</text>
+      <text x="120" y="197" text-anchor="middle">Pyramids</text>
+      <text x="2" y="120">Olive</text>
+      <text x="2" y="82">Spinothalamic</text>
+      <text x="152" y="100">Medial lemniscus</text>
+    </g></svg>`;
+}
+
+/* ----- 3D BRAIN (Three.js) -----
+   A computer-made brain: each hemisphere is a squashed sphere with wavy
+   grooves (sulci) pushed into it. Every vertex is tagged with its lobe,
+   so a click can tell which lobe was hit. Axes: x = left(-)/right(+),
+   y = up, z = front(+)/back(-). */
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const TAN=[.87,.72,.57],HL=[.80,.22,.18];
+
+function makeHemisphere(side){
+  const geo=new THREE.SphereGeometry(1,144,108),pos=geo.attributes.position,n=pos.count;
+  const lobes=new Array(n),shade=new Float32Array(n),v=new THREE.Vector3();
+  for(let i=0;i<n;i++){
+    v.fromBufferAttribute(pos,i);const {x,y,z}=v;
+    const lateral=x*side>0;
+    let X=(lateral?x:x*.18)*.5,Y=y*.55,Z=z*.95;     // flat medial face
+    if(Y<0)Y*=.85;                                  // flatter underside
+    const sl=-.02+.18*Z;                            // height of lateral sulcus
+    const cs=.15-.3*Y;                              // front edge of parietal lobe (central sulcus)
+    let groove=0;
+    if(lateral&&Math.abs(x)>.3&&Z>-.35&&Z<.75)groove+=Math.exp(-((Y-sl)**2)/.0015)*.07;
+    if(Y>0)groove+=Math.exp(-((Z-cs)**2)/.0012)*.045;
+    if(!lateral)groove=0;
+    const nse=Math.sin(9*x+2.2*Math.sin(6*z))*Math.sin(9*y+2.1*Math.sin(7*x))*Math.sin(9*z+2*Math.sin(6*y));
+    const sulc=Math.pow(1-Math.abs(nse),10);         // thin lines where the wave crosses zero
+    const len=Math.hypot(X,Y,Z),k=1-(.045*sulc+groove)/len;
+    pos.setXYZ(i,X*k+side*.1,Y*k+.35,Z*k);
+    lobes[i]=lateral&&Math.abs(x)>.15&&Y<sl&&Y<.05&&Z>-.5&&Z<.55?'temporal':Z<-.55?'occipital':Z>cs?'frontal':'parietal';
+    shade[i]=Math.max(.35,1-.55*sulc-groove*6);
+  }
+  geo.computeVertexNormals();
+  geo.setAttribute('color',new THREE.BufferAttribute(new Float32Array(n*3),3));
+  const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85}));
+  mesh.userData={lobes,shade};
+  return mesh;
+}
+function paintHemisphere(mesh,id){
+  const {lobes,shade}=mesh.userData,c=mesh.geometry.attributes.color;
+  for(let i=0;i<lobes.length;i++){
+    const base=lobes[i]===id?TAN.map((t,j)=>t*.45+HL[j]*.55):TAN;
+    c.setXYZ(i,base[0]*shade[i],base[1]*shade[i],base[2]*shade[i]);
+  }
+  c.needsUpdate=true;
+}
+function makeCerebellum(){
+  const geo=new THREE.SphereGeometry(1,96,72),pos=geo.attributes.position,v=new THREE.Vector3();
+  for(let i=0;i<pos.count;i++){
+    v.fromBufferAttribute(pos,i);
+    const k=1-.035*(.5+.5*Math.sin(70*v.y));        // thin folia stripes
+    pos.setXYZ(i,v.x*.55*k,v.y*.27*k-.24,v.z*.36*k-.6);
+  }
+  geo.computeVertexNormals();
+  const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0xc79a72,roughness:.9}));
+  m.userData.id='cerebellum';return m;
+}
+function makeStem(withCord){
+  const g=new THREE.Group(),mat=new THREE.MeshStandardMaterial({color:0xd8b48e,roughness:.85});
+  const stem=new THREE.Mesh(new THREE.CylinderGeometry(.13,.1,1,32),mat);
+  stem.position.set(0,-.35,-.18);stem.rotation.x=.2;
+  const pons=new THREE.Mesh(new THREE.SphereGeometry(.17,32,24),mat);
+  pons.position.set(0,-.3,-.1);pons.scale.set(1,1.1,.9);
+  g.add(stem,pons);
+  if(withCord){const cord=new THREE.Mesh(new THREE.CylinderGeometry(.08,.07,.9,24),mat);cord.position.set(0,-1.25,-.27);g.add(cord)}
+  g.children.forEach(c=>c.userData.id='brainstem');
+  return g;
+}
+// A scene with a brain in it, drawn on one canvas
+function makeScene(canvas,{see,camPos,target}){
+  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(38,1,.1,50);
+  camera.position.set(...camPos);
+  scene.add(new THREE.HemisphereLight(0xffffff,0x6b5a4a,.75));
+  const sun=new THREE.DirectionalLight(0xffffff,.7);sun.position.set(3,4,2);camera.add(sun);scene.add(camera);
+  const hemis=[makeHemisphere(-1),makeHemisphere(1)];
+  const parts=[...hemis,makeCerebellum(),makeStem(see)];
+  parts.forEach(p=>scene.add(p));
+  if(see)scene.traverse(o=>{if(o.isMesh){o.material.transparent=true;o.material.opacity=.16;o.material.depthWrite=false}});
+  const controls=new THREE.OrbitControls(camera,canvas);
+  controls.target.set(...target);controls.enableDamping=true;controls.autoRotate=!reduceMotion;controls.autoRotateSpeed=1.2;
+  controls.enablePan=false;controls.minDistance=1.8;controls.maxDistance=8;
+  const sc={scene,camera,renderer,controls,hemis,parts,canvas,
+    highlight(id){
+      hemis.forEach(h=>paintHemisphere(h,id));
+      scene.traverse(o=>{if(o.isMesh&&o.userData.id)o.material.emissive=new THREE.Color(o.userData.id===id?0x7a1a12:0x000000)});
+    },
+    render(){
+      const w=canvas.clientWidth,h=canvas.clientHeight;
+      if(!w)return;
+      if(canvas.width!==Math.floor(w*renderer.getPixelRatio())){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+      controls.update();renderer.render(scene,camera);
+    }};
+  sc.highlight(null);
+  // Stop spinning once the person grabs it
+  controls.addEventListener('start',()=>controls.autoRotate=false);
+  return sc;
+}
+
+if(window.THREE&&THREE.OrbitControls){
+  /* Page 1: the clickable 3D brain */
+  view3d=makeScene($('#brain3d'),{see:false,camPos:[2.4,1.1,2.2],target:[0,.1,0]});
+  const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();let down=null;
+  const cvs=$('#brain3d');
+  cvs.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+  cvs.addEventListener('pointerup',e=>{
+    if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;
+    const r=cvs.getBoundingClientRect();
+    ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
+    ray.setFromCamera(ndc,view3d.camera);
+    const hit=ray.intersectObjects(view3d.parts,true)[0];
+    if(!hit)return;
+    const id=hit.object.userData.lobes?hit.object.userData.lobes[hit.face.a]:hit.object.userData.id;
+    select($('#p-views'),id);
+  });
+
+  /* Page 3: see-through brain with the tract drawn inside it */
+  loc3d=makeScene($('#loc3d'),{see:true,camPos:[3.2,.2,2.6],target:[0,-.35,0]});
+  let tractObj=null;
+  loc3d.setTract=(t,level)=>{
+    if(tractObj){loc3d.scene.remove(tractObj)}
+    tractObj=new THREE.Group();
+    const p3=LEVELS.map(L=>{const [dx,dy]=t.lv[L.k][0],stem=L.k!=='cortex'&&L.k!=='ic';return new THREE.Vector3(dx*L.w,L.y,-dy*L.w-(stem?.18:0))});
+    const mat=new THREE.MeshStandardMaterial({color:t.color,emissive:t.color,emissiveIntensity:.35});
+    tractObj.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p3),120,.028,10),mat));
+    p3.forEach((p,i)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(LEVELS[i].k===level?.075:.045,16,12),LEVELS[i].k===level?new THREE.MeshBasicMaterial({color:0xffffff}):mat);m.position.copy(p);tractObj.add(m)});
+    loc3d.scene.add(tractObj);
+  };
+  const loop=()=>{
+    if($('#p-views').classList.contains('on')&&!$('#view-3d').hidden)view3d.render();
+    if($('#p-tracts').classList.contains('on'))loc3d.render();
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+}else{
+  $('#view-3d').innerHTML='<p class="empty">The 3D viewer could not load in this browser.</p>';
+  $('#loc3d').replaceWith(Object.assign(document.createElement('p'),{textContent:'The 3D viewer could not load in this browser.'}));
+}
+
+/* =====================================================================
+   7. EVENTS + PAGE SWITCHING
+   ===================================================================== */
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-id],[data-view],[data-plane],[data-cplane],[data-mode],[data-sys],[data-tract],[data-level]');
+  if(!el)return;const d=el.dataset;
+  if(d.id)select(el.closest('.page'),d.id);
+  else if(d.view){st.view=d.view;renderViews()}
+  else if(d.plane){st.plane=d.plane;renderSections()}
+  else if(d.cplane){st.cmpPlane=d.cplane;renderCompare()}
+  else if(d.mode){st.mode=d.mode;renderCompare()}
+  else if(d.sys){st.sys=d.sys;st.tract=SYSTEMS[d.sys].tracts[0];st.level=null;renderTracts()}
+  else if(d.tract){st.tract=d.tract;st.level=null;renderTracts()}
+  else if(d.level){st.level=st.level===d.level?null:d.level;renderTracts()}
+});
+// Keyboard: Enter or Space on an SVG pin / level acts like a click
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.pin,.level')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
+
+const PAGES=['views','sections','tracts','compare'];
+function route(){
+  const p=PAGES.includes(location.hash.slice(1))?location.hash.slice(1):'views';
+  PAGES.forEach(k=>$('#p-'+k).classList.toggle('on',k===p));
+  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+p));
+}
+addEventListener('hashchange',route);
+renderViews();renderSections();renderTracts();renderCompare();route();
+}
+</script>
+</body>
+</html>
