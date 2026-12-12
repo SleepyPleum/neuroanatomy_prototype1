@@ -6,7 +6,7 @@
 <title>Neuroanatomy prototype 1</title>
 <meta name="claude:search" content="A clickable prototype of a neuroanatomy learning website for medical students. It has four screens: brain views, labelled brain sections, nerve tracts by system with a rotatable 3D localizer and a brainstem histology box, and a side-by-side brain section versus imaging comparison. Tapping a label shows the structure's name, function and clinical correlation. Gray, lavender and navy interface with drawn brain illustrations.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Fira+Sans:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Fira+Sans:wght@400;500&family=Prompt:wght@400;500;600&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* ---------- Colours (light | dark) taken from the mockups ---------- */
 :root{
@@ -25,8 +25,8 @@
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Fira Sans",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3,.desc-head,nav a{font-family:Poppins,system-ui,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Fira Sans",Sarabun,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.desc-head,nav a{font-family:Poppins,Prompt,system-ui,sans-serif}
 button{font:inherit;cursor:pointer}
 :focus-visible{outline:3px solid var(--active);outline-offset:2px}
 
@@ -41,10 +41,16 @@ nav .num{display:grid;place-items:center;width:26px;height:26px;border-radius:50
 nav a:hover{background:rgba(255,255,255,.12);color:#fff}
 nav a.on{background:var(--navy);color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25)}
 nav a.on .num{background:#fff;color:var(--navy)}
+/* EN / TH switch, top right */
+.langs{order:3;margin-left:auto;display:flex;padding:3px;background:rgba(0,0,0,.16);border-radius:10px}
+.lang{border:0;background:transparent;color:rgba(255,255,255,.8);font:600 13px Poppins,sans-serif;padding:0 12px;min-height:36px;border-radius:7px}
+.lang[aria-pressed=true]{background:#fff;color:var(--navy)}
+.thname{display:block;font-size:.8em;font-weight:500;color:var(--soft);margin-top:2px}
 /* Phones: the menu becomes one row you can swipe sideways */
 @media(max-width:760px){
   header{padding:10px 12px;gap:10px}
-  header h1{font-size:18px}
+  header h1{font-size:16px;gap:8px}.logo{width:26px;height:26px}
+  .langs{order:0}.lang{padding:0 9px;min-height:32px}
   nav{width:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
   nav::-webkit-scrollbar{display:none}
   nav a{flex:none;scroll-snap-align:start;padding-right:12px;font-size:14px}
@@ -77,7 +83,7 @@ main{max-width:1280px;margin:0 auto;padding:28px 20px 48px}
 .desc-body dt{color:var(--soft);font-size:14px;font-weight:500;margin-top:12px}
 .desc-body dt:first-child{margin-top:0}
 .desc-body dd{margin:2px 0 0;font-size:16px}
-.desc-body dd.name{font-family:Poppins,sans-serif;font-size:20px;font-weight:600;line-height:1.25}
+.desc-body dd.name{font-family:Poppins,Prompt,sans-serif;font-size:20px;font-weight:600;line-height:1.25}
 .desc-body .empty{color:var(--soft)}
 
 /* ---------- Stage (where drawings live) ---------- */
@@ -86,7 +92,7 @@ main{max-width:1280px;margin:0 auto;padding:28px 20px 48px}
 .thumbs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:14px}
 .thumb{background:var(--tray);border:2px solid transparent;border-radius:4px;padding:6px;color:var(--ink)}
 .thumb svg,.thumb .t3d{width:100%;height:90px;display:block}
-.t3d{display:grid!important;place-items:center;font:600 26px Poppins,sans-serif;color:var(--navy)}
+.t3d{display:grid!important;place-items:center;font:600 26px Poppins,Prompt,sans-serif;color:var(--navy)}
 #brain3d{display:block;width:100%;height:480px;touch-action:none;cursor:grab}
 .hint3d{margin:6px 0 0;font-size:14px;color:var(--soft)}
 /* 3D viewer: dark stage with soft vignette, like an anatomy app */
@@ -97,12 +103,12 @@ main{max-width:1280px;margin:0 auto;padding:28px 20px 48px}
 .tool[aria-pressed=true]{background:#e9ecf5;color:#1b2133;border-color:#e9ecf5}
 .viewer3d{position:relative}
 #labels3d{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.lbl3d{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;border:0;background:none;color:#fff;font:500 13px "Fira Sans",sans-serif;padding:0 0 14px;white-space:nowrap;cursor:pointer;text-shadow:0 1px 3px #000}
+.lbl3d{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;border:0;background:none;color:#fff;font:500 13px "Fira Sans",Sarabun,sans-serif;padding:0 0 14px;white-space:nowrap;cursor:pointer;text-shadow:0 1px 3px #000}
 .lbl3d::after{content:"";position:absolute;left:50%;bottom:0;width:1px;height:12px;background:#fff;opacity:.8}
 .lbl3d::before{content:"";position:absolute;left:calc(50% - 3px);bottom:-3px;width:6px;height:6px;border-radius:50%;background:#fff}
 .lbl3d span{background:rgba(20,25,39,.72);padding:3px 8px;border-radius:4px}
 .lbl3d.on span{background:var(--active)}
-#tip3d{position:absolute;pointer-events:none;background:rgba(255,255,255,.95);color:#1b2133;font:500 13px "Fira Sans",sans-serif;padding:4px 8px;border-radius:4px;transform:translate(12px,12px)}
+#tip3d{position:absolute;pointer-events:none;background:rgba(255,255,255,.95);color:#1b2133;font:500 13px "Fira Sans",Sarabun,sans-serif;padding:4px 8px;border-radius:4px;transform:translate(12px,12px)}
 .thumb span{font-size:14px}
 .thumb.on{border-color:var(--navy)}
 @media(max-width:600px){.thumbs{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -119,7 +125,7 @@ main{max-width:1280px;margin:0 auto;padding:28px 20px 48px}
 /* SVG parts */
 .pin{cursor:pointer}
 .pin circle{fill:var(--navy);stroke:#fff;stroke-width:2}
-.pin text{fill:#fff;font:700 9px Poppins,sans-serif;text-anchor:middle;pointer-events:none}
+.pin text{fill:#fff;font:700 9px Poppins,Prompt,sans-serif;text-anchor:middle;pointer-events:none}
 .pin:hover circle,.pin.on circle{fill:var(--active)}
 .pin.on circle{r:10}
 .skin{fill:#d8b28a;stroke:#93704f;stroke-width:2}
@@ -138,7 +144,7 @@ main{max-width:1280px;margin:0 auto;padding:28px 20px 48px}
 #histo{padding:0 10px 10px}
 #histo svg{background:#fff;border-radius:4px}
 .hpin circle{fill:#fff;stroke:#3b3470;stroke-width:1.5}
-.hpin text{font:600 8px Poppins,sans-serif;text-anchor:middle;fill:#3b3470}
+.hpin text{font:600 8px Poppins,Prompt,sans-serif;text-anchor:middle;fill:#3b3470}
 .hpin.on circle{fill:var(--active);stroke:#fff}.hpin.on text{fill:#fff}
 .hpin,[data-hk]{cursor:pointer}.hpin .hit{fill:transparent!important;stroke:none!important}
 .hpin:hover circle:not(.hit),.hpin:focus circle:not(.hit){stroke-width:2.5}
@@ -148,9 +154,9 @@ main{max-width:1280px;margin:0 auto;padding:28px 20px 48px}
 .hlegend li{cursor:pointer;border-radius:4px;padding:1px 4px}.hlegend li:hover{background:rgba(255,255,255,.5)}
 .hlegend li.sel{background:#f2b134;color:#2a2550;font-weight:600}
 .pwrap{position:relative}.pwrap img{display:block;width:100%;border-radius:4px}
-.ppin{position:absolute;transform:translate(-50%,-50%);width:18px;height:18px;border-radius:50%;background:#fff;border:1.5px solid #3b3470;color:#3b3470;font:600 10px/15px Poppins,sans-serif;text-align:center}
+.ppin{position:absolute;transform:translate(-50%,-50%);width:18px;height:18px;border-radius:50%;background:#fff;border:1.5px solid #3b3470;color:#3b3470;font:600 10px/15px Poppins,Prompt,sans-serif;text-align:center}
 .ppin.on{background:var(--active);border-color:#fff;color:#fff}
-.hside{font:600 12px Poppins,sans-serif;fill:#6c6f7a}
+.hside{font:600 12px Poppins,Prompt,sans-serif;fill:#6c6f7a}
 .htabs{display:flex;gap:6px;padding:0 10px 8px}
 .htab{flex:1;border:1px solid var(--bar);background:transparent;color:var(--ink);border-radius:6px;padding:6px 8px;min-height:36px;font-size:13px}
 .htab[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
@@ -160,17 +166,17 @@ main{max-width:1280px;margin:0 auto;padding:28px 20px 48px}
 .hnote{margin:6px 0 0;font-size:12px;color:var(--soft)}
 .level{cursor:pointer}
 .level:hover .slab,.level.on .slab{stroke:var(--active);stroke-width:3}
-.lvl-label{font:500 15px "Fira Sans",sans-serif;fill:var(--ink)}
+.lvl-label{font:500 15px "Fira Sans",Sarabun,sans-serif;fill:var(--ink)}
 .level.on .lvl-label{fill:var(--active)}
 
 /* ---------- Compare page ---------- */
 .split{display:grid;grid-template-columns:minmax(0,1fr) 3px minmax(0,1fr);gap:28px}
 .split .rule{background:var(--ink)}
-.colhead{background:var(--navy);color:#fff;text-align:center;font:500 20px "Fira Sans",sans-serif;padding:12px;margin-bottom:14px}
+.colhead{background:var(--navy);color:#fff;text-align:center;font:500 20px "Fira Sans",Sarabun,sans-serif;padding:12px;margin-bottom:14px}
 @media(max-width:760px){.split{grid-template-columns:minmax(0,1fr)}.split .rule{display:none}}
 .compare-desc{margin-top:24px;position:static;max-height:none}
 .missing{min-height:260px;display:grid;place-items:center;text-align:center;color:var(--soft);border:2px dashed var(--soft);border-radius:4px;padding:20px}
-.lr{fill:#fff;font:600 8px Poppins,sans-serif}
+.lr{fill:#fff;font:600 8px Poppins,Prompt,sans-serif}
 .lr.big{font-size:13px}
 footer{max-width:1280px;margin:0 auto;padding:0 20px 32px;font-size:13px;color:var(--soft)}
 
@@ -181,18 +187,19 @@ footer{max-width:1280px;margin:0 auto;padding:0 20px 32px;font-size:13px;color:v
 
 <header>
   <h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5c-2-2.2-6.4-2-7.8.8C5.4 6 3.6 8.6 4.4 11.4 2.6 13 2.6 16 4.2 17.6c-.8 2.8 1 5.6 3.8 5.8 1.2 2.8 5 3.6 8 1.6 3 2 6.8 1.2 8-1.6 2.8-.2 4.6-3 3.8-5.8 1.6-1.6 1.6-4.6-.2-6.2.8-2.8-1-5.4-3.8-5.6C22.4 3 18 2.8 16 5z"/><path d="M16 5v20M10 10.5c2 0 3 1.5 3 3M22 10.5c-2 0-3 1.5-3 3M9 18c1.5-.5 3 .5 3.5 2M23 18c-1.5-.5-3 .5-3.5 2" fill="none"/></svg>Neuroanatomy prototype 1</h1>
+  <div class="langs" role="group" aria-label="Language"><button class="lang" data-lang="en" aria-pressed="true">EN</button><button class="lang" data-lang="th" aria-pressed="false">TH</button></div>
   <nav aria-label="Pages">
-    <a href="#views"><span class="num">1</span>Brain views</a>
-    <a href="#sections"><span class="num">2</span>Brain sections</a>
-    <a href="#tracts"><span class="num">3</span>Tracts by system</a>
-    <a href="#compare"><span class="num">4</span>Section vs imaging</a>
+    <a href="#views"><span class="num">1</span><span data-i18n="navViews">Brain views</span></a>
+    <a href="#sections"><span class="num">2</span><span data-i18n="navSections">Brain sections</span></a>
+    <a href="#tracts"><span class="num">3</span><span data-i18n="navTracts">Tracts by system</span></a>
+    <a href="#compare"><span class="num">4</span><span data-i18n="navCompare">Section vs imaging</span></a>
   </nav>
 </header>
 
 <main>
   <!-- PAGE 1: whole-brain views -->
   <section class="page" id="p-views">
-    <p class="intro">Explore the whole brain from four sides</p>
+    <p class="intro" data-i18n="introViews">Explore the whole brain from four sides</p>
     <div class="grid">
       <aside class="desc"></aside>
       <div>
@@ -200,12 +207,12 @@ footer{max-width:1280px;margin:0 auto;padding:0 20px 32px;font-size:13px;color:v
         <div class="stage" id="view-stage"></div>
         <div class="stage" id="view-3d" hidden>
           <div class="tools3d">
-            <button class="tool" id="lbl-btn" aria-pressed="true">Labels</button>
-            <button class="tool" id="col-btn" aria-pressed="false">Colour regions</button>
-            <button class="tool" id="half-btn" aria-pressed="false">Show left half only</button>
+            <button class="tool" id="lbl-btn" aria-pressed="true" data-i18n="toolLabels">Labels</button>
+            <button class="tool" id="col-btn" aria-pressed="false" data-i18n="toolColour">Colour regions</button>
+            <button class="tool" id="half-btn" aria-pressed="false" data-i18n="toolHalf">Show left half only</button>
           </div>
           <div class="viewer3d"><canvas id="brain3d"></canvas><div id="labels3d"></div><div id="tip3d" hidden></div></div>
-          <p class="hint3d">Drag to rotate, scroll or pinch to zoom, tap a region for its description.</p>
+          <p class="hint3d" data-i18n="hint3d">Drag to rotate, scroll or pinch to zoom, tap a region for its description.</p>
         </div>
         <div class="chips" id="view-chips"></div>
       </div>
@@ -214,37 +221,37 @@ footer{max-width:1280px;margin:0 auto;padding:0 20px 32px;font-size:13px;color:v
 
   <!-- PAGE 2: sections in three planes -->
   <section class="page" id="p-sections">
-    <p class="intro">Brain sections in every plane</p>
+    <p class="intro" data-i18n="introSections">Brain sections in every plane</p>
     <div class="grid">
       <aside class="desc"></aside>
       <div>
         <div class="tabs" id="sec-tabs"></div>
         <div class="stage" id="sec-stage"></div>
         <div class="chips" id="sec-chips"></div>
-        <p class="note">Real MRI slices (T1). Tap any label for its description. Photos of dissected-brain sections can be added beside these later.</p>
+        <p class="note" data-i18n="noteSections">Real MRI slices (T1). Tap any label for its description. Photos of dissected-brain sections can be added beside these later.</p>
       </div>
     </div>
   </section>
 
   <!-- PAGE 3: tracts -->
   <section class="page" id="p-tracts">
-    <p class="intro">Follow a tract from cortex to spinal cord</p>
+    <p class="intro" data-i18n="introTracts">Follow a tract from cortex to spinal cord</p>
     <div class="grid three">
       <aside class="desc"></aside>
       <div>
         <div class="tabs" id="sys-tabs"></div>
         <div class="chips" id="tract-chips" style="margin:0 0 12px"></div>
         <div class="stage" id="tract-stage"></div>
-        <p class="note">Each level is a real MRI slice. Tap a level to see what the tract does there. The coloured line shows the tract for the RIGHT side of the body.</p>
+        <p class="note" data-i18n="noteTracts">Each level is a real MRI slice. Tap a level to see what the tract does there. The coloured line shows the tract for the RIGHT side of the body.</p>
       </div>
       <div class="side">
         <div class="box">
-          <h3>3D localization (drag to rotate)</h3>
+          <h3 data-i18n="box3d">3D localization (drag to rotate)</h3>
           <canvas id="loc3d"></canvas>
         </div>
         <div class="box">
-          <h3>Histology: open medulla</h3>
-          <div class="htabs"><button class="htab" data-hmode="photo" aria-pressed="false">Real slide</button><button class="htab" data-hmode="draw" aria-pressed="true">Simplified drawing</button></div>
+          <h3 data-i18n="boxHisto">Histology: open medulla</h3>
+          <div class="htabs"><button class="htab" data-hmode="photo" aria-pressed="false" data-i18n="htabPhoto">Real slide</button><button class="htab" data-hmode="draw" aria-pressed="true" data-i18n="htabDraw">Simplified drawing</button></div>
           <div id="histo"></div>
         </div>
       </div>
@@ -256,18 +263,18 @@ footer{max-width:1280px;margin:0 auto;padding:0 20px 32px;font-size:13px;color:v
     <div class="tabs" id="cmp-tabs"></div>
     <div class="split">
       <div>
-        <div class="colhead">Brain section</div>
+        <div class="colhead" data-i18n="colSection">Brain section</div>
         <div class="stage" id="cmp-left"></div>
       </div>
       <div class="rule"></div>
       <div>
-        <div class="colhead">Imaging / Histo</div>
+        <div class="colhead" data-i18n="colImaging">Imaging / Histo</div>
         <div class="tabs" id="mode-tabs"></div>
         <div class="stage" id="cmp-right"></div>
       </div>
     </div>
     <aside class="desc compare-desc"></aside>
-    <p class="note">Left: dissected brain. Right: real MRI of the same plane, with the same labels.</p>
+    <p class="note" data-i18n="noteCompare">Left: dissected brain. Right: real MRI of the same plane, with the same labels.</p>
   </section>
 </main>
 <footer>
@@ -279,6 +286,7 @@ footer{max-width:1280px;margin:0 auto;padding:0 20px 32px;font-size:13px;color:v
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="brain-mesh.js"></script>
+<script src="lang-th.js"></script>
 <script>
 {
 let view3d=null,loc3d=null;
@@ -476,7 +484,7 @@ function pinsSvg(pins,k=1){
   return pins.map(([id,x,y,n],i)=>`<g class="pin" data-id="${id}" tabindex="0" role="button" aria-label="${DATA[id].name}" transform="translate(${x} ${y}) scale(${k})"><title>${DATA[id].name}</title><circle r="8"/><text dy="3.2">${n||i+1}</text></g>`).join('');
 }
 function chipsHtml(pins){
-  return '<span class="hint">Tap for description</span>'+pins.map(([id],i)=>`<button class="chip" data-id="${id}">${i+1}. ${DATA[id].name}</button>`).join('');
+  return `<span class="hint">${tx('tapForDesc','Tap for description')}</span>`+pins.map(([id],i)=>`<button class="chip" data-id="${id}">${i+1}. ${DATA[id].name}</button>`).join('');
 }
 /* =====================================================================
    3. REAL MRI SLICES (MNI ICBM152 2009c template, average of 152 adults)
@@ -499,7 +507,7 @@ function mriSvg(s,seq){
   const vx=flip?-a1:a0,w=a1-a0,h=b1-b0;
   const pins=s.pins.map(([id,a,b])=>[id,flip?-a:a,-b]);
   const pic=`<rect x="${vx}" y="${-b1}" width="${w}" height="${h}" fill="#000"/><image href="img/mri/${s.img}_${seq}.jpg" x="${vx}" y="${-b1}" width="${w}" height="${h}" preserveAspectRatio="none"/>`;
-  const tags=flip?`<text class="lr" x="${vx+4}" y="${-b1+10}">Front</text>`:`<text class="lr" x="${vx+4}" y="${-b1+10}">L</text><text class="lr" x="${vx+w-4}" y="${-b1+10}" text-anchor="end">R</text>`;
+  const tags=flip?`<text class="lr" x="${vx+4}" y="${-b1+10}">${tx('front','Front')}</text>`:`<text class="lr" x="${vx+4}" y="${-b1+10}">L</text><text class="lr" x="${vx+w-4}" y="${-b1+10}" text-anchor="end">R</text>`;
   return svg(`${vx} ${-b1} ${w} ${h}`,pic+tags,pins,.55);
 }
 // Dissected-brain photos we have so far (add more here as you photograph them)
@@ -596,23 +604,41 @@ for(const [k,v] of Object.entries(TRACT_DETAILS)){
    6. STATE + RENDERING
    ===================================================================== */
 const $=s=>document.querySelector(s);
+/* ----- Language: 'en' or 'th'. Thai text lives in lang-th.js (window.TH); missing parts fall back to English ----- */
+let lang=localStorage.getItem('lang')==='th'&&window.TH?'th':'en';
+const TH=window.TH||{ui:{},labels:{},data:{},tracts:{},histo:{}};
+const tx=(key,en)=>lang==='th'&&TH.ui[key]||en;                         // one piece of interface text
+const lbl=(group,k,v)=>lang==='th'&&TH.labels[group]?.[k]||v.label;      // a tab name
+const thOf=(set,k)=>lang==='th'?TH[set][k]||{}:{};                       // Thai content for one item
+const info=id=>({...DATA[id],...thOf('data',id)});                      // a structure, in the chosen language
+const tractInfo=k=>{const t=TRACTS[k],th=thOf('tracts',k);
+  return {...t,...th,lv:Object.fromEntries(Object.entries(t.lv).map(([L,[pos,txt]])=>[L,[pos,th.lv?.[L]||txt]]))}};
+// Put the right language into every element marked data-i18n (English is kept in data-en)
+function applyStatic(){
+  document.documentElement.lang=lang;
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    if(el.dataset.en===undefined)el.dataset.en=el.innerHTML;
+    el.innerHTML=tx(el.dataset.i18n,el.dataset.en);
+  });
+  document.querySelectorAll('.lang').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===lang));
+}
 const st={view:'3d',plane:'horizontal',sys:'motor',tract:'cst',level:null,hk:null,cmpPlane:'sagittal',mode:'t1'};
-const tabs=(items,cur,attr)=>Object.entries(items).map(([k,v])=>`<button class="tab${k===cur?' on':''}" data-${attr}="${k}">${v.label}</button>`).join('');
+const tabs=(items,cur,attr,group)=>Object.entries(items).map(([k,v])=>`<button class="tab${k===cur?' on':''}" data-${attr}="${k}">${lbl(group,k,v)}</button>`).join('');
 
-const descHead='<button class="desc-head" aria-expanded="true" title="Show or hide the description">Description <span class="chev" aria-hidden="true">&#9660;</span></button>';
+const descHead=()=>`<button class="desc-head" aria-expanded="true" title="${tx('descToggle','Show or hide the description')}">${tx('desc','Description')} <span class="chev" aria-hidden="true">&#9660;</span></button>`;
 // d = {title, level, loc, fn, more, neurons, blood, clin}; any missing part is left out
 function descHtml(d){
-  if(!d)return descHead+'<div class="desc-body"><p class="empty">Tap a numbered label to see its name, function and clinical correlation.</p></div>';
+  if(!d)return descHead()+`<div class="desc-body"><p class="empty">${tx('descEmpty','Tap a numbered label to see its name, function and clinical correlation.')}</p></div>`;
   const part=(label,text)=>text?`<dt>${label}</dt><dd>${text}</dd>`:'';
-  return `${descHead}<div class="desc-body"><dl>
-    <dt>Name</dt><dd class="name">${d.title}</dd>
-    ${part('At this level',d.level)}${part('Location',d.loc)}${part('Function',d.fn)}
-    ${part('Pathway (neurons)',d.neurons)}${part('Key facts',d.more)}${part('Blood supply',d.blood)}
-    ${part('Clinical correlation',d.clin)}</dl></div>`;
+  return `${descHead()}<div class="desc-body"><dl>
+    <dt>${tx('dName','Name')}</dt><dd class="name">${d.title}${d.th?`<span class="thname">${d.th}</span>`:''}</dd>
+    ${part(tx('dLevel','At this level'),d.level)}${part(tx('dLoc','Location'),d.loc)}${part(tx('dFn','Function'),d.fn)}
+    ${part(tx('dNeurons','Pathway (neurons)'),d.neurons)}${part(tx('dMore','Key facts'),d.more)}${part(tx('dBlood','Blood supply'),d.blood)}
+    ${part(tx('dClin','Clinical correlation'),d.clin)}</dl></div>`;
 }
 // Show one structure in the description card of a page, and highlight its pins and chips
 function select(page,id){
-  const d=DATA[id];
+  const d=info(id);
   page.querySelector('.desc').innerHTML=descHtml({title:d.name,...d});updateDesc();
   page.querySelectorAll('[data-id]').forEach(el=>el.classList.toggle('on',el.dataset.id===id));
   if(page.id==='p-views'&&view3d)view3d.highlight(id);
@@ -620,7 +646,7 @@ function select(page,id){
 const svg=(vb,inner,pins,k)=>`<svg viewBox="${vb}" role="img">${inner}${pins?pinsSvg(pins,k):''}</svg>`;
 
 function renderViews(){
-  $('#view-thumbs').innerHTML=Object.entries(VIEWS).map(([k,v])=>`<button class="thumb${k===st.view?' on':''}" data-view="${k}">${v.draw?svg(v.vb,v.draw()):'<span class="t3d">3D</span>'}<span>${v.label}</span></button>`).join('');
+  $('#view-thumbs').innerHTML=Object.entries(VIEWS).map(([k,v])=>`<button class="thumb${k===st.view?' on':''}" data-view="${k}">${v.draw?svg(v.vb,v.draw()):'<span class="t3d">3D</span>'}<span>${lbl('views',k,v)}</span></button>`).join('');
   const v=VIEWS[st.view],is3d=st.view==='3d',pins=is3d?BRAIN3D_PINS:v.pins;
   $('#view-stage').hidden=is3d;$('#view-3d').hidden=!is3d;
   $('#view-stage').innerHTML=is3d?'':svg(v.vb,v.draw(),v.pins);
@@ -629,7 +655,7 @@ function renderViews(){
 }
 function renderSections(){
   const s=MRI[st.plane];
-  $('#sec-tabs').innerHTML=tabs(MRI,st.plane,'plane');
+  $('#sec-tabs').innerHTML=tabs(MRI,st.plane,'plane','planes');
   $('#sec-stage').innerHTML=mriSvg(s,'t1');
   $('#sec-chips').innerHTML=chipsHtml(s.pins);
   select($('#p-sections'),s.pins[0][0]);
@@ -638,8 +664,8 @@ const MODES={t1:{label:'MRI T1'},t2:{label:'MRI T2'},histo:{label:'Histology'}};
 const missing=html=>`<div class="missing"><p>${html}</p></div>`;
 function renderCompare(){
   const s=MRI[st.cmpPlane],cad=cadaver(st.cmpPlane);
-  $('#cmp-tabs').innerHTML=tabs(MRI,st.cmpPlane,'cplane');
-  $('#mode-tabs').innerHTML=tabs(MODES,st.mode,'mode');
+  $('#cmp-tabs').innerHTML=tabs(MRI,st.cmpPlane,'cplane','planes');
+  $('#mode-tabs').innerHTML=tabs(MODES,st.mode,'mode','modes');
   // Number the photo's labels the same way as the MRI, so "3" means the same structure on both sides
   const order=s.pins.map(p=>p[0]);
   const photoPins=cad&&cad.pins.filter(p=>order.includes(p[0])).map(p=>[...p,order.indexOf(p[0])+1]);
@@ -658,9 +684,9 @@ function tractPoints(t){
   return pts;
 }
 function renderTracts(){
-  $('#sys-tabs').innerHTML=tabs(SYSTEMS,st.sys,'sys');
+  $('#sys-tabs').innerHTML=tabs(SYSTEMS,st.sys,'sys','systems');
   $('#tract-chips').innerHTML=SYSTEMS[st.sys].tracts.map(k=>`<button class="chip${k===st.tract?' on':''}" data-tract="${k}">${TRACTS[k].name}</button>`).join('');
-  const t=TRACTS[st.tract],pts=tractPoints(t);
+  const t=tractInfo(st.tract),pts=tractPoints(t);
   const slices=LEVELS.map(L=>`<g class="level${st.level===L.k?' on':''}" data-level="${L.k}" tabindex="0" role="button" aria-label="${L.label}">
       <rect class="slab" x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" fill="#000"/>
       <image href="img/mri/lvl_${L.k}.jpg" x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" preserveAspectRatio="none"/>
@@ -677,8 +703,8 @@ function renderTracts(){
   // Description: whole tract, or one level of it
   const L=st.level&&LEVELS.find(l=>l.k===st.level);
   const H=st.hk&&HISTO.find(h=>h.k===st.hk);   // a numbered structure picked in the histology box
-  $('#p-tracts .desc').innerHTML=H?descHtml({title:H.label,level:'Open medulla (level of the inferior olive). Tap the number again to go back to the tract.',...H.info}):
-    descHtml({title:`${t.name}${L?' at the '+L.label.toLowerCase():''}`,level:L?t.lv[L.k][1]:'',fn:`<b>${t.dir}.</b> ${t.fn}`,neurons:t.neurons,blood:t.blood,clin:t.clin});
+  $('#p-tracts .desc').innerHTML=H?descHtml({title:H.label,level:tx('histoLevel','Open medulla (level of the inferior olive). Tap the number again to go back to the tract.'),...H.info,...thOf('histo',H.k)}):
+    descHtml({title:`${t.name}${L?(lang==='th'?' '+tx('atLevel')+' '+L.label:' at the '+L.label.toLowerCase()):''}`,th:t.th,level:L?t.lv[L.k][1]:'',fn:`<b>${t.dir}.</b> ${t.fn}`,neurons:t.neurons,blood:t.blood,clin:t.clin});
   renderHisto(t);
   if(loc3d)loc3d.setTract(t,st.level);
   updateDesc();
@@ -737,7 +763,7 @@ function renderHisto(t){
       <text x="48" y="26" class="hside">L</text><text x="244" y="26" class="hside">R</text>
     </svg>
     ${histoLegend(t)}
-    <p class="hnote">Drawing in the style of a myelin stain: fibre tracts dark, grey matter pale. The highlighted tract is coloured on the left.</p>`;
+    <p class="hnote">${tx('histoNote','Drawing in the style of a myelin stain: fibre tracts dark, grey matter pale. The highlighted tract is coloured on the left.')}</p>`;
 }
 
 // The real-slide view: shows the photo if it exists, otherwise explains what is needed
@@ -931,8 +957,8 @@ if(window.THREE&&THREE.OrbitControls&&window.BRAIN_MESH){
   };
   requestAnimationFrame(loop);
 }else{
-  $('#view-3d').innerHTML='<p class="empty">The 3D viewer could not load in this browser.</p>';
-  $('#loc3d').replaceWith(Object.assign(document.createElement('p'),{textContent:'The 3D viewer could not load in this browser.'}));
+  $('#view-3d').innerHTML=`<p class="empty">${tx('no3d','The 3D viewer could not load in this browser.')}</p>`;
+  $('#loc3d').replaceWith(Object.assign(document.createElement('p'),{textContent:tx('no3d','The 3D viewer could not load in this browser.')}));
 }
 
 /* =====================================================================
@@ -982,7 +1008,13 @@ function route(){
   cur.parentNode.scrollLeft=cur.offsetLeft-cur.parentNode.offsetLeft-8;   // phones: keep the current page in view
 }
 addEventListener('hashchange',route);
-renderViews();renderSections();renderTracts();renderCompare();route();
+// EN / TH buttons: redraw everything in the chosen language
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.lang');if(!b||b.dataset.lang===lang)return;
+  lang=b.dataset.lang;localStorage.setItem('lang',lang);
+  applyStatic();renderViews();renderSections();renderTracts();renderCompare();
+});
+applyStatic();renderViews();renderSections();renderTracts();renderCompare();route();
 }
 </script>
 </body>

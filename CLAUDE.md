@@ -17,6 +17,7 @@ Plain HTML/CSS/JavaScript, no build step: open `index.html` in a browser
 - `VIEWS`, `cadaver()`: brain photos and their label positions
 - `LEVELS`, `SYSTEMS`, `TRACTS`: tract positions per level, in MNI millimetres
 - "3D BRAIN (Three.js)" block: loads the real brain surface from `brain-mesh.js` (made from the ICBM152 template + its FreeSurfer atlas; generated, do not hand-edit), region picking, half-brain cut, tract tube
+- `lang-th.js`: Thai translation (`window.TH`) used by the EN / TH switch in the header. Anatomical names stay English with the Thai name underneath; anything missing in TH falls back to English. Static text is marked `data-i18n="key"` in index.html; dynamic text uses `tx()`, `lbl()`, `info()` and `tractInfo()`.
 - `img/`: photos cropped from the original mockup (low resolution, to be replaced)
 - `img/mri/`: slices rendered from the ICBM152 2009c template via TemplateFlow; keep the copyright notice in the page footer
 
