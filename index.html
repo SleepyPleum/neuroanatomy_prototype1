@@ -128,6 +128,13 @@ main{max-width:1280px;margin:0 auto;padding:28px 20px 48px}
 .hpin circle{fill:#fff;stroke:#3b3470;stroke-width:1.5}
 .hpin text{font:600 8px Poppins,sans-serif;text-anchor:middle;fill:#3b3470}
 .hpin.on circle{fill:var(--active);stroke:#fff}.hpin.on text{fill:#fff}
+.hpin,[data-hk]{cursor:pointer}.hpin .hit{fill:transparent!important;stroke:none!important}
+.hpin:hover circle:not(.hit),.hpin:focus circle:not(.hit){stroke-width:2.5}
+.hpin.sel circle:not(.hit){fill:#f2b134;stroke:#3b3470;stroke-width:2}.hpin.sel text{fill:#3b3470}
+.hsel{stroke:#f2b134;stroke-width:3;paint-order:stroke}g.hsel[fill]{stroke:#f2b134}
+.ppin.sel{background:#f2b134;border-color:#3b3470;color:#3b3470}.ppin{cursor:pointer}
+.hlegend li{cursor:pointer;border-radius:4px;padding:1px 4px}.hlegend li:hover{background:rgba(255,255,255,.5)}
+.hlegend li.sel{background:#f2b134;color:#2a2550;font-weight:600}
 .pwrap{position:relative}.pwrap img{display:block;width:100%;border-radius:4px}
 .ppin{position:absolute;transform:translate(-50%,-50%);width:18px;height:18px;border-radius:50%;background:#fff;border:1.5px solid #3b3470;color:#3b3470;font:600 10px/15px Poppins,sans-serif;text-align:center}
 .ppin.on{background:var(--active);border-color:#fff;color:#fff}
@@ -578,7 +585,7 @@ for(const [k,v] of Object.entries(TRACT_DETAILS)){
    6. STATE + RENDERING
    ===================================================================== */
 const $=s=>document.querySelector(s);
-const st={view:'3d',plane:'horizontal',sys:'motor',tract:'cst',level:null,cmpPlane:'sagittal',mode:'t1'};
+const st={view:'3d',plane:'horizontal',sys:'motor',tract:'cst',level:null,hk:null,cmpPlane:'sagittal',mode:'t1'};
 const tabs=(items,cur,attr)=>Object.entries(items).map(([k,v])=>`<button class="tab${k===cur?' on':''}" data-${attr}="${k}">${v.label}</button>`).join('');
 
 const descHead='<button class="desc-head" aria-expanded="true" title="Show or hide the description">Description <span class="chev" aria-hidden="true">&#9660;</span></button>';
@@ -658,7 +665,9 @@ function renderTracts(){
   </svg>`;
   // Description: whole tract, or one level of it
   const L=st.level&&LEVELS.find(l=>l.k===st.level);
-  $('#p-tracts .desc').innerHTML=descHtml({title:`${t.name}${L?' at the '+L.label.toLowerCase():''}`,level:L?t.lv[L.k][1]:'',fn:`<b>${t.dir}.</b> ${t.fn}`,neurons:t.neurons,blood:t.blood,clin:t.clin});
+  const H=st.hk&&HISTO.find(h=>h.k===st.hk);   // a numbered structure picked in the histology box
+  $('#p-tracts .desc').innerHTML=H?descHtml({title:H.label,level:'Open medulla (level of the inferior olive). Tap the number again to go back to the tract.',...H.info}):
+    descHtml({title:`${t.name}${L?' at the '+L.label.toLowerCase():''}`,level:L?t.lv[L.k][1]:'',fn:`<b>${t.dir}.</b> ${t.fn}`,neurons:t.neurons,blood:t.blood,clin:t.clin});
   renderHisto(t);
   if(loc3d)loc3d.setTract(t,st.level);
   updateDesc();
@@ -670,14 +679,14 @@ function renderTracts(){
    The tract being studied is filled with its colour on the LEFT side
    (at this level all three tracts for the right side of the body are on the left). */
 const HISTO=[ // id, label, shape (left half), kind: 'wm' = fibre tract, 'gm' = grey matter nucleus
-  {k:'mlf', label:'Medial longitudinal fasciculus', svg:'<ellipse cx="141" cy="76" rx="5" ry="6"/>', kind:'wm', pin:[159,76]},
-  {k:'xii', label:'Hypoglossal nucleus (CN XII)', svg:'<ellipse cx="136" cy="58" rx="9" ry="6"/>', kind:'gm', pin:[164,58]},
-  {k:'icp', label:'Inferior cerebellar peduncle', svg:'<path d="M62 52 C74 44 90 50 90 64 C90 80 76 88 64 82 C56 74 54 60 62 52Z"/>', kind:'wm', pin:[226,66]},
-  {k:'sp5', label:'Spinal trigeminal tract and nucleus', svg:'<ellipse cx="80" cy="96" rx="9" ry="11"/>', kind:'wm', pin:[220,96]},
-  {k:'stt', label:'Spinothalamic tract', svg:'<ellipse cx="78" cy="124" rx="8" ry="7"/>', kind:'wm', pin:[222,124]},
-  {k:'ml',  label:'Medial lemniscus', svg:'<rect x="135" y="92" width="11" height="66" rx="5"/>', kind:'wm', pin:[160,125]},
-  {k:'ion', label:'Inferior olivary nucleus', svg:'<path d="M124 132 C112 118 92 122 92 140 C92 158 112 164 124 150" fill="none" stroke-width="6"/>', kind:'gm', pin:[194,140]},
-  {k:'pyr', label:'Pyramid (corticospinal fibres)', svg:'<path d="M147 160 L147 192 C130 194 114 186 110 172 C118 162 132 158 147 160Z"/>', kind:'wm', pin:[172,178]},
+  {k:'mlf', label:'Medial longitudinal fasciculus', svg:'<ellipse cx="141" cy="76" rx="5" ry="6"/>', kind:'wm', pin:[159,76], info:{loc:'A small paired bundle next to the midline, just in front of the floor of the fourth ventricle.', fn:'Links the nuclei that move the eyes (CN III, IV, VI) with the vestibular nuclei, so both eyes move together and eye movements stay matched to head movements.', blood:'Paramedian branches of the vertebral artery and anterior spinal artery.', clin:'Damage causes <b>internuclear ophthalmoplegia (INO)</b>: when looking to one side, the eye on the side of the lesion cannot turn inward, and the other eye shows nystagmus. Convergence is preserved. Bilateral INO in a young adult suggests multiple sclerosis; in an older person, a stroke.'}},
+  {k:'xii', label:'Hypoglossal nucleus (CN XII)', svg:'<ellipse cx="136" cy="58" rx="9" ry="6"/>', kind:'gm', pin:[164,58], info:{loc:'In the floor of the fourth ventricle, next to the midline, under a small bump called the hypoglossal trigone.', fn:'Lower motor neurons for the muscles of the tongue (all except palatoglossus, which is supplied by CN X). Its fibres leave the medulla between the pyramid and the olive.', blood:'Paramedian branches of the vertebral artery and anterior spinal artery.', clin:'A lesion of the nucleus or nerve makes the tongue <b>point toward the side of the lesion</b> when stuck out, with wasting and fasciculations. Part of <b>medial medullary (Dejerine) syndrome</b>: tongue weakness on the same side, with arm and leg weakness and loss of vibration and position sense on the opposite side.'}},
+  {k:'icp', label:'Inferior cerebellar peduncle', svg:'<path d="M62 52 C74 44 90 50 90 64 C90 80 76 88 64 82 C56 74 54 60 62 52Z"/>', kind:'wm', pin:[226,66], info:{loc:'The thick bundle on the back-and-side (dorsolateral) edge of the medulla. Also called the restiform body.', fn:'The main input route into the cerebellum from below: carries fibres from the spinal cord (dorsal spinocerebellar and cuneocerebellar tracts), from the inferior olive (climbing fibres) and from the vestibular nuclei.', blood:'Posterior inferior cerebellar artery (PICA).', clin:'Damage, for example in <b>lateral medullary (Wallenberg) syndrome</b> from a PICA or vertebral artery blockage, causes clumsiness (ataxia) of the arm and leg on the <b>same side</b>.'}},
+  {k:'sp5', label:'Spinal trigeminal tract and nucleus', svg:'<ellipse cx="80" cy="96" rx="9" ry="11"/>', kind:'wm', pin:[220,96], info:{loc:'Just under the surface on the side of the medulla: a fibre tract (outside) wrapped around a nucleus (inside).', fn:'Pain and temperature from the face. Fibres of CN V run down in the tract, end in the nucleus, then the next neurons cross the midline and go up to the thalamus (VPM).', blood:'Posterior inferior cerebellar artery (PICA) and vertebral artery.', clin:'In <b>lateral medullary (Wallenberg) syndrome</b>, pain and temperature are lost on the <b>same side of the face</b> but the <b>opposite side of the body</b> (because the spinothalamic tract next to it carries already-crossed fibres). This crossed pattern points to the lateral medulla.'}},
+  {k:'stt', label:'Spinothalamic tract', svg:'<ellipse cx="78" cy="124" rx="8" ry="7"/>', kind:'wm', pin:[222,124], info:{loc:'On the side of the medulla, between the inferior olive and the spinal trigeminal nucleus.', fn:'Pain, temperature and crude touch from the <b>opposite side</b> of the body. These fibres already crossed in the spinal cord and are heading to the thalamus (VPL).', blood:'Posterior inferior cerebellar artery (PICA) and vertebral artery.', clin:'Damaged in <b>lateral medullary (Wallenberg) syndrome</b>: loss of pain and temperature on the opposite side of the body, together with the same side of the face.'}},
+  {k:'ml',  label:'Medial lemniscus', svg:'<rect x="135" y="92" width="11" height="66" rx="5"/>', kind:'wm', pin:[160,125], info:{loc:'A tall band on each side of the midline, just behind the pyramids and between the two olives.', fn:'Fine touch, vibration and position sense from the <b>opposite side</b> of the body. It forms when fibres from the gracile and cuneate nuclei cross the midline (internal arcuate fibres, the sensory decussation), then it runs up to the thalamus (VPL).', blood:'Anterior spinal artery and paramedian branches of the vertebral artery.', clin:'Damaged in <b>medial medullary syndrome</b>: loss of vibration and position sense on the opposite side of the body. The patient may sway when standing with the eyes closed (positive Romberg sign).'}},
+  {k:'ion', label:'Inferior olivary nucleus', svg:'<path d="M124 132 C112 118 92 122 92 140 C92 158 112 164 124 150" fill="none" stroke-width="6"/>', kind:'gm', pin:[194,140], info:{loc:'A crumpled, bag-shaped band of grey matter under the olive bulge, on the side of the pyramid.', fn:'Sends climbing fibres to the <b>opposite</b> half of the cerebellum through the inferior cerebellar peduncle. Important for timing movements and for motor learning.', blood:'Vertebral artery branches (and anterior spinal artery medially).', clin:'Damage to the loop between the dentate nucleus, red nucleus and inferior olive (the Guillain-Mollaret triangle) can make the olive swell (<b>hypertrophic olivary degeneration</b>), causing a rhythmic tremor of the soft palate (palatal tremor).'}},
+  {k:'pyr', label:'Pyramid (corticospinal fibres)', svg:'<path d="M147 160 L147 192 C130 194 114 186 110 172 C118 162 132 158 147 160Z"/>', kind:'wm', pin:[172,178], info:{loc:'The two ridges on the front surface of the medulla, one on each side of the midline groove (anterior median fissure).', fn:'Corticospinal fibres (upper motor neurons) on their way from the motor cortex to the spinal cord. At the bottom of the medulla about 85-90% of them cross (pyramidal decussation).', blood:'Anterior spinal artery and paramedian branches of the vertebral artery.', clin:'Damaged in <b>medial medullary syndrome</b>: weakness of the arm and leg on the <b>opposite side</b> with upper motor neuron signs. The face is spared, because the fibres for the face have already left at higher levels.'}},
 ];
 const STAIN={wm:'#3b3470',gm:'#cbb7d6'};
 /* Real slide: put a licensed photo at img/histo/medulla.jpg, write its credit here,
@@ -690,15 +699,25 @@ document.addEventListener('click',e=>{
   document.querySelectorAll('.htab').forEach(x=>x.setAttribute('aria-pressed',x===b));
   renderHisto(TRACTS[st.tract]);
 });
+// Tap a number (or its line in the list, or the shape itself): show that structure in the description
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-hk]');if(!el)return;
+  st.hk=st.hk===el.dataset.hk?null:el.dataset.hk;   // tap again to go back to the tract
+  if(st.hk)descMode='open';                          // make sure the description is visible
+  renderTracts();
+});
+// Numbered list under the picture; each line can be tapped like its number
+const histoLegend=t=>`<ol class="hlegend">${HISTO.map(h=>`<li class="${h.k===t.histo?'on':''}${h.k===st.hk?' sel':''}" data-hk="${h.k}" role="button" tabindex="0">${h.label}</li>`).join('')}</ol>`;
 function renderHisto(t){
   if(histoMode==='photo')return renderHistoPhoto(t);
   const shape=(h,side)=>{
     const lit=side==='L'&&h.k===t.histo,col=lit?t.color:h.k==='ion'?'#8a74a3':STAIN[h.kind];   // olive: mid-tone wavy band
     const stroke=h.k==='ion';                                   // the olive is drawn as a wavy line
-    return `<g ${stroke?`stroke="${col}" fill="none"`:`fill="${col}"`} ${lit?'class="lit"':''}>${h.svg}</g>`;
+    const sel=h.k===st.hk;                                       // picked by tapping its number
+    return `<g ${stroke?`stroke="${col}" fill="none"`:`fill="${col}"`} class="${lit?'lit':''}${sel?' hsel':''}" data-hk="${h.k}">${h.svg}</g>`;
   };
   const half=side=>HISTO.map(h=>shape(h,side)).join('');
-  const pins=HISTO.map((h,i)=>`<g class="hpin${h.k===t.histo?' on':''}" transform="translate(${h.pin[0]} ${h.pin[1]})"><circle r="7"/><text dy="3">${i+1}</text></g>`).join('');
+  const pins=HISTO.map((h,i)=>`<g class="hpin${h.k===t.histo?' on':''}${h.k===st.hk?' sel':''}" data-hk="${h.k}" role="button" tabindex="0" aria-label="${i+1}. ${h.label}" transform="translate(${h.pin[0]} ${h.pin[1]})"><circle class="hit" r="11"/><circle r="7"/><text dy="3">${i+1}</text></g>`).join('');
   $('#histo').innerHTML=`<svg viewBox="40 10 220 200" role="img" aria-label="Open medulla, myelin-stain style">
       <path d="M150 34 C196 34 236 50 240 92 C244 132 222 172 190 192 C176 200 164 204 150 204 C136 204 124 200 110 192 C78 172 56 132 60 92 C64 50 104 34 150 34Z" fill="#efe7f3" stroke="#8f7ca0" stroke-width="1.5"/>
       <path d="M96 36 Q150 70 204 36 Z" fill="#fff" stroke="#8f7ca0" stroke-width="1.5"/>
@@ -707,7 +726,7 @@ function renderHisto(t){
       ${pins}
       <text x="48" y="26" class="hside">L</text><text x="244" y="26" class="hside">R</text>
     </svg>
-    <ol class="hlegend">${HISTO.map(h=>`<li class="${h.k===t.histo?'on':''}">${h.label}</li>`).join('')}</ol>
+    ${histoLegend(t)}
     <p class="hnote">Drawing in the style of a myelin stain: fibre tracts dark, grey matter pale. The highlighted tract is coloured on the left.</p>`;
 }
 
@@ -716,9 +735,9 @@ function renderHistoPhoto(t){
   const box=$('#histo'),img=new Image();
   img.onload=()=>{
     const pins=HISTO_PHOTO.pins.map(([k,x,y])=>{const i=HISTO.findIndex(h=>h.k===k);
-      return `<span class="ppin${k===t.histo?' on':''}" style="left:${x}%;top:${y}%">${i+1}</span>`}).join('');
+      return `<span class="ppin${k===t.histo?' on':''}${k===st.hk?' sel':''}" data-hk="${k}" role="button" tabindex="0" style="left:${x}%;top:${y}%">${i+1}</span>`}).join('');
     box.innerHTML=`<div class="pwrap"><img src="${HISTO_PHOTO.src}" alt="Stained section of the medulla">${pins}</div>
-      <ol class="hlegend">${HISTO.map(h=>`<li class="${h.k===t.histo?'on':''}">${h.label}</li>`).join('')}</ol>
+      ${histoLegend(t)}
       <p class="hnote">${HISTO_PHOTO.credit}</p>`;
   };
   img.onerror=()=>{box.innerHTML=`<div class="hmissing">No real slide added yet.<br>Save a licensed myelin-stained medulla photo as <code>img/histo/medulla.jpg</code>.<br><br>Use <b>Simplified drawing</b> for now.</div>`};
@@ -917,12 +936,12 @@ document.addEventListener('click',e=>{
   else if(d.plane){st.plane=d.plane;renderSections()}
   else if(d.cplane){st.cmpPlane=d.cplane;renderCompare()}
   else if(d.mode){st.mode=d.mode;renderCompare()}
-  else if(d.sys){st.sys=d.sys;st.tract=SYSTEMS[d.sys].tracts[0];st.level=null;renderTracts()}
-  else if(d.tract){st.tract=d.tract;st.level=null;renderTracts()}
-  else if(d.level){st.level=st.level===d.level?null:d.level;renderTracts()}
+  else if(d.sys){st.sys=d.sys;st.tract=SYSTEMS[d.sys].tracts[0];st.level=null;st.hk=null;renderTracts()}
+  else if(d.tract){st.tract=d.tract;st.level=null;st.hk=null;renderTracts()}
+  else if(d.level){st.level=st.level===d.level?null:d.level;st.hk=null;renderTracts()}
 });
 // Keyboard: Enter or Space on an SVG pin / level acts like a click
-document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.pin,.level')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.pin,.level,[data-hk]')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
 
 /* Description card: shrinks to its header + name once the page is scrolled down.
    Tapping the header opens or closes it by hand.
