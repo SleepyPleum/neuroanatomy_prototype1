@@ -11,7 +11,8 @@ Plain HTML/CSS/JavaScript, no build step: open `index.html` in a browser
 4. `#compare`  Dissected brain photo (sagittal only so far) vs real MRI T1/T2; histology slot still empty
 
 ## Where things live in index.html
-- `DATA`: every structure's name, function and clinical correlation
+- `DATA`: every structure's name, function and clinical correlation; `DETAILS` adds location, blood supply, key facts and extra clinical notes
+- `TRACT_DETAILS`: neuron chain and blood supply for each tract
 - `MRI`: slices and label positions in MNI millimetres (x left-/right+, y back-/front+, z down-/up+)
 - `VIEWS`, `cadaver()`: brain photos and their label positions
 - `LEVELS`, `SYSTEMS`, `TRACTS`: tract positions per level, in MNI millimetres

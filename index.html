@@ -51,7 +51,7 @@ main{max-width:1280px;margin:0 auto;padding:28px 20px 48px}
 @media(max-width:760px){.grid,.grid.three{grid-template-columns:minmax(0,1fr)}.grid.three .side{grid-template-columns:minmax(0,1fr)}}
 
 /* ---------- Description card (same on every page) ---------- */
-.desc{background:var(--card);position:sticky;top:16px}
+.desc{background:var(--card);position:sticky;top:16px;max-height:calc(100vh - 32px);overflow-y:auto}
 .desc-head{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border:0;background:var(--bar);color:#fff;padding:16px;font-size:17px;min-height:44px}
 .desc-head .chev{font-size:13px;transition:transform .2s}
 /* Minimized: after scrolling down, only the header and the structure's name stay visible */
@@ -121,7 +121,7 @@ main{max-width:1280px;margin:0 auto;padding:28px 20px 48px}
 .split .rule{background:var(--ink)}
 .colhead{background:var(--navy);color:#fff;text-align:center;font:500 20px "Fira Sans",sans-serif;padding:12px;margin-bottom:14px}
 @media(max-width:760px){.split{grid-template-columns:minmax(0,1fr)}.split .rule{display:none}}
-.compare-desc{margin-top:24px;position:static}
+.compare-desc{margin-top:24px;position:static;max-height:none}
 .missing{min-height:260px;display:grid;place-items:center;text-align:center;color:var(--soft);border:2px dashed var(--soft);border-radius:4px;padding:20px}
 .lr{fill:#fff;font:600 8px Poppins,sans-serif}
 .lr.big{font-size:13px}
@@ -263,6 +263,137 @@ const DATA = {
   insula:{name:'Insula',fn:'Cortex hidden deep in the lateral sulcus. Involved in taste, awareness of body feelings (interoception) and emotion.',clin:'Often involved in middle cerebral artery strokes, which commonly damage the insular cortex.'},
 };
 
+/* Extra, medical-school-level detail for each structure:
+   loc = where it is, blood = blood supply, more = key facts,
+   clinX = more clinical correlation (added to the end of clin) */
+const DETAILS = {
+  frontal:{loc:"In front of the central sulcus and above the lateral sulcus. Gyri: precentral, superior, middle and inferior frontal gyri, plus the orbital surface above the eyes.",
+    blood:"Lateral surface: middle cerebral artery (MCA). Medial surface: anterior cerebral artery (ACA).",
+    more:"Primary motor cortex (Brodmann area 4), premotor and supplementary motor areas (area 6), frontal eye field (area 8), Broca's area (areas 44 and 45), and the prefrontal cortex for executive function.",
+    clinX:"A frontal eye field lesion makes the eyes deviate toward the side of the lesion. Frontal lesions can bring back primitive reflexes (grasp reflex) and cause apathy (abulia)."},
+  parietal:{loc:"Between the central sulcus and the parieto-occipital sulcus, above the lateral sulcus. Parts: postcentral gyrus, superior and inferior parietal lobules (supramarginal and angular gyri), and the precuneus on the medial side.",
+    blood:"MCA on the lateral surface, ACA on the medial surface, posterior cerebral artery (PCA) at the back.",
+    more:"Primary somatosensory cortex is Brodmann areas 3, 1 and 2. The dominant angular gyrus handles reading, writing and calculation.",
+    clinX:"Dominant angular gyrus lesion: Gerstmann syndrome (agraphia, acalculia, finger agnosia, left-right confusion). Non-dominant lesion: neglect, dressing and constructional apraxia. Damage to the upper optic radiations causes a contralateral inferior quadrantanopia."},
+  temporal:{loc:"Below the lateral sulcus. Superior, middle and inferior temporal gyri, the transverse (Heschl's) gyri on the upper surface, and medially the hippocampus, parahippocampal gyrus, uncus and amygdala.",
+    blood:"MCA (lateral surface), PCA (inferior and medial surface).",
+    more:"Heschl's gyrus (areas 41 and 42) is primary auditory cortex and gets input from both ears, so a one-sided lesion does not cause deafness. The hippocampus consolidates new memories; the amygdala processes fear and emotion.",
+    clinX:"Mesial temporal sclerosis causes seizures with deja vu, a rising epigastric feeling and lip-smacking automatisms. Herpes simplex encephalitis prefers the temporal lobes. Uncal herniation compresses CN III (a 'blown' pupil). Bilateral amygdala damage causes Kluver-Bucy syndrome. The hippocampus shrinks early in Alzheimer's disease."},
+  occipital:{loc:"Behind the parieto-occipital sulcus. On the medial side the calcarine sulcus separates the cuneus (above) from the lingual gyrus (below).",
+    blood:"PCA (calcarine branch). The occipital pole also gets MCA blood, which helps explain macular sparing.",
+    more:"Primary visual cortex is area 17 (striate cortex, with the visible stripe of Gennari). The cuneus receives the lower visual field and the lingual gyrus the upper field. Area V4 handles colour and V5 (MT) handles motion.",
+    clinX:"Bilateral damage causes cortical blindness, sometimes with denial of blindness (Anton syndrome). Fusiform gyrus damage causes prosopagnosia (can't recognise faces). Left PCA stroke involving the splenium causes alexia without agraphia."},
+  central:{loc:"Runs from the top of the hemisphere downward and forward, usually stopping short of the lateral sulcus. On the medial surface it notches the paracentral lobule.",
+    blood:"Rolandic branches of the MCA.",
+    more:"On axial MRI, the 'hand knob' (an inverted omega shape) of the precentral gyrus marks the motor hand area and helps find this sulcus.",
+    clinX:"During surgery, somatosensory evoked potentials flip polarity across the central sulcus (phase reversal), which confirms its position."},
+  precentral:{loc:"Between the precentral sulcus and the central sulcus. Continues onto the medial surface as the front part of the paracentral lobule.",
+    blood:"MCA for the face, arm and hand (lateral). ACA for the leg and foot (medial).",
+    more:"Brodmann area 4. Giant Betz cells sit in layer V. Only about 30% of corticospinal fibres start here; the rest come from premotor and somatosensory cortex.",
+    clinX:"Seizures starting here can spread along the homunculus (Jacksonian march), and may leave temporary weakness afterwards (Todd's paralysis)."},
+  longfiss:{loc:"The midline cleft between the hemispheres. Its floor is the corpus callosum.",
+    blood:"The anterior cerebral arteries run inside it. The superior sagittal sinus runs along its upper edge within the falx.",
+    more:"The falx cerebri carries the superior sagittal sinus (upper edge) and inferior sagittal sinus (lower edge).",
+    clinX:"A parasagittal (falx) meningioma can cause weakness of both legs and urinary incontinence. Superior sagittal sinus thrombosis causes headache, seizures and raised intracranial pressure."},
+  latsulcus:{loc:"Starts on the underside of the brain and runs backward and upward, with short anterior and ascending branches. The insula lies at its depth, covered by the frontal, parietal and temporal opercula.",
+    blood:"MCA branches (M2 and M3) run inside it.",
+    more:"On CT, blood in the Sylvian fissure is a sign of subarachnoid haemorrhage.",
+    clinX:"MCA bifurcation aneurysms sit here. MCA syndrome: weakness and numbness of the opposite face and arm more than the leg, aphasia (dominant side) or neglect (non-dominant side), and gaze toward the lesion."},
+  broca:{loc:"Pars opercularis and pars triangularis of the inferior frontal gyrus (areas 44 and 45), usually in the left hemisphere (about 95% of right-handers).",
+    blood:"Superior division of the left MCA.",
+    more:"Linked to Wernicke's area by the arcuate fasciculus.",
+    clinX:"Speech is telegraphic and repetition is poor. It often comes with right face and arm weakness, and patients are aware and frustrated. Damage to the arcuate fasciculus instead gives conduction aphasia: fluent speech and good comprehension but very poor repetition."},
+  wernicke:{loc:"Back part of the superior temporal gyrus (area 22) in the dominant hemisphere.",
+    blood:"Inferior division of the left MCA.",
+    more:"Works with Broca's area through the arcuate fasciculus.",
+    clinX:"Repetition is also poor. Usually there is no weakness, but there may be a right upper quadrantanopia (Meyer's loop). Transcortical aphasias, from watershed strokes, keep repetition intact."},
+  cerebellum:{loc:"In the posterior cranial fossa, under the tentorium cerebelli and behind the pons and medulla. Midline vermis plus two hemispheres. Joined to the brainstem by three peduncles: superior (midbrain), middle (pons) and inferior (medulla).",
+    blood:"Superior cerebellar artery (SCA), anterior inferior cerebellar artery (AICA), posterior inferior cerebellar artery (PICA).",
+    more:"Three functional parts: vestibulocerebellum (flocculonodular lobe: balance and eye movements), spinocerebellum (vermis: posture and gait) and cerebrocerebellum (lateral hemispheres: planning movement). Purkinje cells are the only output of the cortex and are inhibitory (GABA). Output leaves through the deep nuclei: dentate, emboliform, globose and fastigial.",
+    clinX:"Remember DANISH: Dysdiadochokinesia, Ataxia, Nystagmus, Intention tremor, Slurred (scanning) speech, Hypotonia. Hemisphere lesions affect the limbs on the same side; vermis lesions affect the trunk and gait. In Chiari I malformation the cerebellar tonsils sit below the foramen magnum."},
+  olfactory:{loc:"On the orbital (under) surface of the frontal lobe, in the olfactory sulcus, resting on the cribriform plate of the ethmoid bone.",
+    blood:"Orbitofrontal branches of the ACA.",
+    more:"Smell is the only sense that reaches the cortex without first relaying in the thalamus. It projects to the piriform cortex, amygdala and entorhinal cortex.",
+    clinX:"Cribriform plate fracture can also cause CSF leaking from the nose (rhinorrhoea). An olfactory groove meningioma causes Foster Kennedy syndrome (anosmia, optic atrophy on the same side, papilloedema on the other). Kallmann syndrome combines anosmia with low sex hormones (hypogonadotropic hypogonadism)."},
+  optic:{loc:"Above the pituitary gland and diaphragma sellae, in front of the infundibulum (pituitary stalk), at the floor of the third ventricle. The internal carotid arteries lie on each side.",
+    blood:"Superior hypophyseal arteries (from the ICA), plus branches of the ACA and anterior communicating artery.",
+    more:"Nasal retinal fibres (which see the temporal fields) cross; temporal fibres do not. Behind the chiasm, the optic tract runs to the lateral geniculate nucleus (LGN) of the thalamus.",
+    clinX:"A pituitary adenoma pressing from below affects the upper temporal fields first; a craniopharyngioma pressing from above affects the lower fields first. An internal carotid aneurysm pressing from the side causes a nasal field defect in the same eye."},
+  mammillary:{loc:"Two small bumps on the underside of the hypothalamus, behind the tuber cinereum, in the interpeduncular fossa.",
+    blood:"Posteromedial central branches from the posterior communicating and posterior cerebral arteries.",
+    more:"Papez circuit: hippocampus, fornix, mammillary body, mammillothalamic tract, anterior thalamic nucleus, cingulate gyrus, entorhinal cortex, back to the hippocampus.",
+    clinX:"Wernicke encephalopathy triad: confusion, eye movement problems (nystagmus, ophthalmoplegia) and ataxia. Always give thiamine before glucose. Korsakoff syndrome adds lasting memory loss with confabulation."},
+  midbrain:{loc:"Between the diencephalon and pons, passing through the tentorial notch. Back part is the tectum (superior and inferior colliculi); middle is the tegmentum; front is the cerebral peduncles. The cerebral aqueduct runs through it.",
+    blood:"Posterior cerebral artery, superior cerebellar artery, and paramedian branches from the top of the basilar artery.",
+    more:"At the superior colliculus level: CN III nucleus and red nucleus. At the inferior colliculus level: CN IV nucleus (CN IV is the only nerve that leaves the back of the brainstem, and it crosses). The substantia nigra sends dopamine to the striatum.",
+    clinX:"Benedikt syndrome (tegmentum): CN III palsy with tremor and ataxia on the other side (red nucleus). Parinaud syndrome (dorsal midbrain, often a pineal tumour): can't look up, pupils react to near but not light. Aqueductal stenosis causes hydrocephalus."},
+  pons:{loc:"Between the midbrain and medulla, in front of the cerebellum and fourth ventricle. Ventral basilar part and dorsal tegmentum.",
+    blood:"Basilar artery (paramedian, short and long circumferential branches) and AICA.",
+    more:"Holds nuclei of CN V (motor and main sensory), VI, VII and VIII. The facial colliculus is where CN VII fibres loop around the CN VI nucleus. The PPRF controls horizontal gaze. Pontine nuclei send fibres to the cerebellum through the middle cerebellar peduncle.",
+    clinX:"Correcting low sodium too quickly can cause central pontine myelinolysis (osmotic demyelination). Millard-Gubler syndrome: CN VI and VII palsy with weakness of the opposite body. Internuclear ophthalmoplegia (MLF lesion) is classic in multiple sclerosis. Pontine haemorrhage gives pinpoint pupils."},
+  medulla:{loc:"From the pons down to the foramen magnum, where it becomes the spinal cord at C1. Pyramids on the front, olives on the sides. The upper (open) part forms the floor of the fourth ventricle; the lower part is closed.",
+    blood:"Vertebral arteries, anterior spinal artery (medial part), PICA (lateral part).",
+    more:"Nuclei of CN IX, X, XI and XII. Nucleus ambiguus controls swallowing and voice; nucleus tractus solitarius receives taste and visceral input; area postrema is the vomiting centre and sits outside the blood-brain barrier.",
+    clinX:"Lateral medullary syndrome: loss of pain and temperature on the same side of the face and opposite side of the body, hoarseness and difficulty swallowing, Horner syndrome, vertigo and ataxia. Medial medullary syndrome (anterior spinal artery): weakness and loss of position sense on the opposite side, with the tongue deviating toward the lesion (CN XII)."},
+  cc:{loc:"Floor of the longitudinal fissure and roof of the lateral ventricles. Parts from front to back: rostrum, genu, body, splenium.",
+    blood:"Pericallosal branch of the ACA for the front four-fifths; PCA for the splenium.",
+    more:"The genu connects the prefrontal cortices; the splenium connects the occipital (visual) cortices.",
+    clinX:"Multiple sclerosis plaques sit at right angles to it ('Dawson's fingers'). A glioblastoma crossing it gives a 'butterfly glioma'. It can be damaged in diffuse axonal injury and in Marchiafava-Bignami disease (chronic alcohol use)."},
+  cingulate:{loc:"On the medial surface, between the callosal sulcus and the cingulate sulcus, curving around the corpus callosum. Continues into the parahippocampal gyrus through the isthmus.",
+    blood:"ACA (pericallosal and callosomarginal branches); the back part also from the PCA.",
+    more:"Anterior cingulate: emotion, the unpleasantness of pain, error monitoring, motivation. Posterior cingulate: memory and the default mode network. Part of the Papez circuit.",
+    clinX:"Damage to both anterior cingulate gyri can cause akinetic mutism (awake but not moving or speaking)."},
+  fornix:{loc:"Arches under the corpus callosum: crura from the hippocampus join as the body, then the columns curve down in front of the interventricular foramen (of Monro) to the mammillary bodies.",
+    blood:"Branches of the anterior communicating and anterior cerebral arteries, and choroidal branches of the PCA.",
+    more:"The main output pathway of the hippocampus. The two crura are joined by the hippocampal commissure.",
+    clinX:"A colloid cyst at the foramen of Monro can block CSF and cause sudden, position-dependent headache and hydrocephalus. Damage to both fornices causes anterograde amnesia."},
+  thalamus:{loc:"Paired egg-shaped masses forming the side walls of the third ventricle, above the hypothalamus and medial to the posterior limb of the internal capsule.",
+    blood:"PCA perforators (thalamoperforating and thalamogeniculate arteries), posterior communicating artery (tuberothalamic) and posterior choroidal arteries.",
+    more:"Key nuclei: VPL (body sensation), VPM (face sensation and taste), LGN (vision), MGN (hearing), VL and VA (motor loops from cerebellum and basal ganglia), anterior nucleus (memory, Papez circuit), mediodorsal (prefrontal and limbic), pulvinar (attention).",
+    clinX:"Occlusion of the artery of Percheron infarcts both medial thalami: reduced consciousness and vertical gaze palsy. The thalamus is also a common site of hypertensive haemorrhage."},
+  hypothalamus:{loc:"Below the thalamus, forming the floor and lower side walls of the third ventricle. Includes the optic chiasm area, tuber cinereum, infundibulum and mammillary bodies.",
+    blood:"Small perforating branches from the circle of Willis.",
+    more:"Supraoptic and paraventricular nuclei make ADH and oxytocin (released from the posterior pituitary). Arcuate nucleus: releasing hormones and dopamine. Suprachiasmatic: body clock. Ventromedial: satiety. Lateral: hunger. Anterior: cooling. Posterior: heating.",
+    clinX:"Ventromedial damage causes overeating and obesity; lateral damage causes loss of appetite. SIADH (too much ADH) causes low sodium. A hypothalamic hamartoma can cause laughing seizures (gelastic) and early puberty."},
+  fourthv:{loc:"Between the pons and upper medulla in front (its floor, the rhomboid fossa) and the cerebellum behind (its roof). Connects to the cerebral aqueduct above and central canal below.",
+    blood:"Its choroid plexus is supplied by PICA (and AICA).",
+    more:"CSF leaves through the median aperture (Magendie) and two lateral apertures (Luschka). Floor landmarks: facial colliculus, hypoglossal and vagal trigones, area postrema.",
+    clinX:"Dandy-Walker malformation: a cystic, enlarged fourth ventricle with an underdeveloped vermis. Pilocytic astrocytoma is another common childhood posterior fossa tumour."},
+  caudate:{loc:"C-shaped: the head bulges into the frontal horn of the lateral ventricle, the body runs along the ventricle, and the tail lies in the roof of the temporal horn. Separated from the lentiform nucleus by the anterior limb of the internal capsule.",
+    blood:"Lenticulostriate arteries (MCA) and the recurrent artery of Heubner (ACA).",
+    more:"Caudate plus putamen form the striatum, the input nucleus of the basal ganglia. It receives cortex input and dopamine from the substantia nigra pars compacta. The direct pathway helps start movement; the indirect pathway suppresses unwanted movement.",
+    clinX:"Huntington's disease: autosomal dominant CAG repeat on chromosome 4, with anticipation; chorea, psychiatric change and dementia. The caudate is also linked to obsessive-compulsive disorder and to Sydenham chorea after rheumatic fever."},
+  putamen:{loc:"The outer part of the lentiform nucleus: lateral to the globus pallidus and medial to the external capsule, claustrum and insula.",
+    blood:"Lateral lenticulostriate arteries from the MCA.",
+    more:"Motor loop: cortex to putamen to GPi to VL thalamus and back to motor cortex. In Parkinson's disease dopamine loss is greatest in the putamen.",
+    clinX:"Hypertensive putaminal haemorrhage (from Charcot-Bouchard microaneurysms) causes weakness of the opposite side and gaze toward the lesion. The putamen is also damaged in Wilson disease (copper) and methanol poisoning."},
+  gp:{loc:"Inner part of the lentiform nucleus, between the putamen and the internal capsule. Has an internal (GPi) and external (GPe) segment.",
+    blood:"Anterior choroidal artery (from the ICA) and lenticulostriate arteries.",
+    more:"GPi sends inhibitory (GABA) output to the thalamus. GPe is part of the indirect pathway. The subthalamic nucleus excites the GPi.",
+    clinX:"Deep brain stimulation targets the GPi or the subthalamic nucleus. Both globus pallidi can be damaged in carbon monoxide poisoning, kernicterus (newborn jaundice) and manganese toxicity."},
+  ic:{loc:"White matter between the caudate and thalamus on the inside and the lentiform nucleus on the outside. Parts: anterior limb, genu, posterior limb, retrolentiform and sublentiform parts.",
+    blood:"Lenticulostriate arteries (MCA), anterior choroidal artery (lower posterior limb) and the recurrent artery of Heubner (anterior limb).",
+    more:"Genu: corticobulbar fibres (face). Posterior limb: corticospinal fibres (arm in front of leg) and thalamocortical sensory fibres. Retrolentiform part: optic radiations. Sublentiform part: auditory radiations.",
+    clinX:"Anterior choroidal artery stroke can add sensory loss and a homonymous hemianopia to the weakness. Hypertensive bleeds nearby also damage it."},
+  lv:{loc:"One in each hemisphere: frontal horn, body, atrium (trigone), occipital horn and temporal horn. Joins the third ventricle through the interventricular foramen (of Monro).",
+    blood:"Choroid plexus from the anterior and posterior choroidal arteries.",
+    more:"About 500 mL of CSF is made each day, with about 150 mL in the system at any time. Flow: lateral ventricles, foramen of Monro, third ventricle, cerebral aqueduct, fourth ventricle, foramina of Magendie and Luschka, subarachnoid space, then arachnoid granulations into the venous sinuses.",
+    clinX:"Normal-pressure hydrocephalus: 'wet, wobbly and wacky' (urinary incontinence, gait apraxia, dementia). Premature babies can bleed into the ventricles from the germinal matrix."},
+  insula:{loc:"Hidden deep in the lateral sulcus, covered by the opercula and ringed by the circular sulcus.",
+    blood:"M2 branches of the MCA running over its surface.",
+    more:"Taste (gustatory cortex), awareness of body states (interoception), autonomic and visceral control, vestibular input, disgust and speech planning.",
+    clinX:"Loss of the 'insular ribbon' (grey-white boundary) on CT is an early sign of MCA infarction. The insula is also involved in craving in addiction."},
+  brainstem:{loc:"From the diencephalon down to the foramen magnum. The pons and medulla lie in the posterior fossa.",
+    blood:"Vertebrobasilar system: vertebral arteries, basilar artery, PICA, AICA, SCA and PCA branches.",
+    more:"Rule of 4: four motor nuclei sit in the midline (III, IV, VI, XII); the medulla has CN IX to XII, the pons CN V to VIII, and above the pons CN I to IV. Four lateral structures: spinocerebellar, spinothalamic, sensory nucleus of V and sympathetic pathway.",
+    clinX:"Posterior circulation strokes often present with the 5 Ds: dizziness, diplopia, dysarthria, dysphagia and dystaxia. Brainstem death is confirmed by absent brainstem reflexes."},
+};
+for(const [k,v] of Object.entries(DETAILS)){
+  const {clinX,...rest}=v;
+  Object.assign(DATA[k],rest);
+  if(clinX)DATA[k].clin+=' '+clinX;
+}
+
 /* =====================================================================
    2. DRAWINGS: small helpers
    ===================================================================== */
@@ -388,6 +519,23 @@ const TRACTS={
         ic:[[-17,-20],'Synapses in the VPL nucleus of the thalamus, then rises through the posterior limb of the internal capsule.'],
         cortex:[[-38,-32],'Ends in the postcentral gyrus (primary somatosensory cortex).']}},
 };
+/* Extra detail for each tract: neurons = the chain of neurons, blood = blood supply along the way */
+const TRACT_DETAILS={
+  cst:{neurons:"Upper motor neuron: layer V of the motor cortex. It synapses on the lower motor neuron in the anterior horn of the spinal cord (or on interneurons). About 85-90% of fibres cross at the pyramidal decussation and form the lateral corticospinal tract; the rest stay uncrossed in the anterior corticospinal tract and cross at their own spinal level.",
+    blood:"Internal capsule: lenticulostriate arteries (MCA) and anterior choroidal artery. Midbrain: PCA branches. Pons: basilar paramedian branches. Medullary pyramid and cord: anterior spinal artery.",
+    clinX:"Compare a lower motor neuron lesion: floppy weakness, muscle wasting, fasciculations and reduced reflexes. ALS damages both upper and lower motor neurons. Anterior spinal artery syndrome causes weakness on both sides with loss of pain and temperature, while vibration and position sense are spared."},
+  dcml:{neurons:"1st order: dorsal root ganglion neuron, rising on the same side in the dorsal column. 2nd order: nucleus gracilis or cuneatus in the medulla; its axon crosses (internal arcuate fibres) and rises as the medial lemniscus. 3rd order: VPL nucleus of the thalamus, projecting through the posterior limb of the internal capsule to the postcentral gyrus.",
+    blood:"Spinal cord dorsal columns: posterior spinal arteries. Medial lemniscus in the medulla: anterior spinal artery. Thalamus: thalamogeniculate branches of the PCA.",
+    clinX:"Fasciculus gracilis (medial) carries the leg and lower body (below T6); fasciculus cuneatus (lateral) carries the arm and upper body. A posterior spinal artery infarct removes vibration and position sense but spares strength."},
+  stt:{neurons:"1st order: dorsal root ganglion neuron (thin A-delta and C fibres) entering through Lissauer's tract and synapsing in the dorsal horn (laminae I, II and V). 2nd order: crosses in the anterior white commissure and rises in the opposite anterolateral column to the VPL thalamus (sacral fibres lie most lateral). 3rd order: VPL to the postcentral gyrus.",
+    blood:"Spinal cord: anterior spinal artery. Lateral medulla: PICA and vertebral artery. Thalamus: PCA branches.",
+    clinX:"Because sacral fibres lie on the outside, a tumour growing from the centre of the cord spares sacral sensation (sacral sparing). Anterolateral cordotomy was once used to treat intractable pain."},
+};
+for(const [k,v] of Object.entries(TRACT_DETAILS)){
+  const {clinX,...rest}=v;
+  Object.assign(TRACTS[k],rest);
+  if(clinX)TRACTS[k].clin+=' '+clinX;
+}
 
 /* =====================================================================
    6. STATE + RENDERING
@@ -397,18 +545,20 @@ const st={view:'3d',plane:'horizontal',sys:'motor',tract:'cst',level:null,cmpPla
 const tabs=(items,cur,attr)=>Object.entries(items).map(([k,v])=>`<button class="tab${k===cur?' on':''}" data-${attr}="${k}">${v.label}</button>`).join('');
 
 const descHead='<button class="desc-head" aria-expanded="true" title="Show or hide the description">Description <span class="chev" aria-hidden="true">&#9660;</span></button>';
-function descHtml(title,fn,clin,extra){
-  if(!title)return descHead+'<div class="desc-body"><p class="empty">Tap a numbered label to see its name, function and clinical correlation.</p></div>';
+// d = {title, level, loc, fn, more, neurons, blood, clin}; any missing part is left out
+function descHtml(d){
+  if(!d)return descHead+'<div class="desc-body"><p class="empty">Tap a numbered label to see its name, function and clinical correlation.</p></div>';
+  const part=(label,text)=>text?`<dt>${label}</dt><dd>${text}</dd>`:'';
   return `${descHead}<div class="desc-body"><dl>
-    <dt>Name</dt><dd class="name">${title}</dd>
-    ${extra?`<dt>At this level</dt><dd>${extra}</dd>`:''}
-    <dt>Function</dt><dd>${fn}</dd>
-    <dt>Clinical correlation</dt><dd>${clin}</dd></dl></div>`;
+    <dt>Name</dt><dd class="name">${d.title}</dd>
+    ${part('At this level',d.level)}${part('Location',d.loc)}${part('Function',d.fn)}
+    ${part('Pathway (neurons)',d.neurons)}${part('Key facts',d.more)}${part('Blood supply',d.blood)}
+    ${part('Clinical correlation',d.clin)}</dl></div>`;
 }
 // Show one structure in the description card of a page, and highlight its pins and chips
 function select(page,id){
   const d=DATA[id];
-  page.querySelector('.desc').innerHTML=descHtml(d.name,d.fn,d.clin);updateDesc();
+  page.querySelector('.desc').innerHTML=descHtml({title:d.name,...d});updateDesc();
   page.querySelectorAll('[data-id]').forEach(el=>el.classList.toggle('on',el.dataset.id===id));
   if(page.id==='p-views'&&view3d)view3d.highlight(id);
 }
@@ -471,7 +621,7 @@ function renderTracts(){
   </svg>`;
   // Description: whole tract, or one level of it
   const L=st.level&&LEVELS.find(l=>l.k===st.level);
-  $('#p-tracts .desc').innerHTML=descHtml(`${t.name}${L?' at the '+L.label.toLowerCase():''}`,`<b>${t.dir}.</b> ${t.fn}`,t.clin,L?t.lv[L.k][1]:'');
+  $('#p-tracts .desc').innerHTML=descHtml({title:`${t.name}${L?' at the '+L.label.toLowerCase():''}`,level:L?t.lv[L.k][1]:'',fn:`<b>${t.dir}.</b> ${t.fn}`,neurons:t.neurons,blood:t.blood,clin:t.clin});
   renderHisto(t);
   if(loc3d)loc3d.setTract(t,st.level);
   updateDesc();
