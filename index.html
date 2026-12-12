@@ -112,6 +112,10 @@ main{max-width:1280px;margin:0 auto;padding:28px 20px 48px}
 .colhead{background:var(--navy);color:#fff;text-align:center;font:500 20px "Fira Sans",sans-serif;padding:12px;margin-bottom:14px}
 @media(max-width:760px){.split{grid-template-columns:minmax(0,1fr)}.split .rule{display:none}}
 .compare-desc{margin-top:24px;position:static}
+.missing{min-height:260px;display:grid;place-items:center;text-align:center;color:var(--soft);border:2px dashed var(--soft);border-radius:4px;padding:20px}
+.lr{fill:#fff;font:600 8px Poppins,sans-serif}
+.lr.big{font-size:13px}
+footer{max-width:1280px;margin:0 auto;padding:0 20px 32px;font-size:13px;color:var(--soft)}
 
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -153,7 +157,7 @@ main{max-width:1280px;margin:0 auto;padding:28px 20px 48px}
         <div class="tabs" id="sec-tabs"></div>
         <div class="stage" id="sec-stage"></div>
         <div class="chips" id="sec-chips"></div>
-        <p class="note">Prototype note: photos of the dissected brain go here. Tap any label for its description.</p>
+        <p class="note">Real MRI slices (T1). Tap any label for its description. Photos of dissected-brain sections can be added beside these later.</p>
       </div>
     </div>
   </section>
@@ -167,7 +171,7 @@ main{max-width:1280px;margin:0 auto;padding:28px 20px 48px}
         <div class="tabs" id="sys-tabs"></div>
         <div class="chips" id="tract-chips" style="margin:0 0 12px"></div>
         <div class="stage" id="tract-stage"></div>
-        <p class="note">Tap a level to see what the tract does there. The drawing shows the tract for the RIGHT side of the body.</p>
+        <p class="note">Each level is a real MRI slice. Tap a level to see what the tract does there. The coloured line shows the tract for the RIGHT side of the body.</p>
       </div>
       <div class="side">
         <div class="box">
@@ -175,7 +179,7 @@ main{max-width:1280px;margin:0 auto;padding:28px 20px 48px}
           <canvas id="loc3d"></canvas>
         </div>
         <div class="box">
-          <h3>Histology: open medulla (myelin stain sketch)</h3>
+          <h3>Histology: open medulla (drawn sketch, real slide to come)</h3>
           <div id="histo"></div>
         </div>
       </div>
@@ -198,9 +202,14 @@ main{max-width:1280px;margin:0 auto;padding:28px 20px 48px}
       </div>
     </div>
     <aside class="desc compare-desc"></aside>
-    <p class="note">Prototype note: real MRI slices and stained sections at the same level will replace these drawings.</p>
+    <p class="note">Left: dissected brain. Right: real MRI of the same plane, with the same labels.</p>
   </section>
 </main>
+<footer>
+  MRI images: ICBM 152 Nonlinear Asymmetric 2009c template (Fonov et al., NeuroImage 2011), obtained via TemplateFlow.
+  Copyright (C) 1993&ndash;2004 Louis Collins, McConnell Brain Imaging Centre, Montreal Neurological Institute, McGill University.
+  Brain photos: from the original project mockup.
+</footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -266,72 +275,38 @@ function brainSkin(id,shape,box,n){
   <g class="skin">${shape}</g><g class="gyri" clip-path="url(#clip-${id})">${gyri(id.length*97,box,n)}</g>`;
 }
 // Numbered, clickable pins
-function pinsSvg(pins){
-  return pins.map(([id,x,y],i)=>`<g class="pin" data-id="${id}" tabindex="0" role="button" aria-label="${DATA[id].name}" transform="translate(${x} ${y})"><title>${DATA[id].name}</title><circle r="8"/><text dy="3.2">${i+1}</text></g>`).join('');
+function pinsSvg(pins,k=1){
+  return pins.map(([id,x,y,n],i)=>`<g class="pin" data-id="${id}" tabindex="0" role="button" aria-label="${DATA[id].name}" transform="translate(${x} ${y}) scale(${k})"><title>${DATA[id].name}</title><circle r="8"/><text dy="3.2">${n||i+1}</text></g>`).join('');
 }
 function chipsHtml(pins){
   return '<span class="hint">Tap for description</span>'+pins.map(([id],i)=>`<button class="chip" data-id="${id}">${i+1}. ${DATA[id].name}</button>`).join('');
 }
-// Draw the left half once and mirror it to the right (brains are symmetric)
-const mirror=s=>s+`<g transform="translate(300 0) scale(-1 1)">${s}</g>`;
-const F=c=>`style="fill:${c}"`;
-
-/* Colour sets for the same section: cadaver photo, MRI T1, MRI T2, myelin stain */
-const PAL={
-  cadaver:{label:'Cadaver',bg:'var(--tray)',gray:'#b98f6a',white:'#f0e2c8',csf:'#4a372b',deep:'#a07a58',pale:'#d8bd9c',line:'#7b5a40'},
-  t1:{label:'MRI T1',bg:'#050505',gray:'#7c7c7c',white:'#d4d4d4',csf:'#151515',deep:'#8e8e8e',pale:'#a9a9a9',line:'#2a2a2a'},
-  t2:{label:'MRI T2',bg:'#050505',gray:'#a9a9a9',white:'#505050',csf:'#f2f2f2',deep:'#7c7c7c',pale:'#6a6a6a',line:'#222'},
-  myelin:{label:'Myelin stain',bg:'#f7f3ec',gray:'#dccbdd',white:'#2f2a58',csf:'#f7f3ec',deep:'#bfa6c6',pale:'#6d6192',line:'#9a86a5'},
-};
-
 /* =====================================================================
-   3. SECTIONS: horizontal, coronal, sagittal (one drawing, any palette)
+   3. REAL MRI SLICES (MNI ICBM152 2009c template, average of 152 adults)
+   Everything here is in millimetres of MNI space, so labels can be placed
+   from published coordinates:
+     x = left(-) / right(+),  y = back(-) / front(+),  z = down(-) / up(+)
+   Pictures use the "neurological" view: the patient's left is on the left.
    ===================================================================== */
-const SECTIONS={
-  horizontal:{label:'Horizontal',vb:'0 0 300 340',
-    draw:p=>`<rect width="300" height="340" ${F(p.bg)}/>
-      <ellipse cx="150" cy="170" rx="125" ry="155" ${F(p.gray)}/>
-      <ellipse cx="150" cy="170" rx="110" ry="140" ${F(p.white)}/>
-      <rect x="148" y="12" width="4" height="52" ${F(p.bg)}/><rect x="148" y="278" width="4" height="52" ${F(p.bg)}/>
-      <rect x="147" y="178" width="6" height="44" ${F(p.csf)}/>
-      ${mirror(`
-        <path d="M146 92 C132 95 128 108 132 140 L146 146Z" ${F(p.csf)}/>
-        <path d="M146 232 C132 240 124 258 120 275 L128 276 C134 260 140 248 146 244Z" ${F(p.csf)}/>
-        <ellipse cx="122" cy="125" rx="9" ry="18" ${F(p.gray)}/>
-        <ellipse cx="84" cy="165" rx="13" ry="36" ${F(p.deep)}/>
-        <ellipse cx="100" cy="168" rx="6" ry="24" ${F(p.pale)}/>
-        <ellipse cx="134" cy="200" rx="14" ry="24" ${F(p.gray)}/>
-        <ellipse cx="58" cy="170" rx="6" ry="40" ${F(p.gray)}/>`)}`,
-    pins:[['cc',150,76],['lv',139,118],['caudate',121,126],['ic',112,186],['putamen',82,150],['gp',100,172],['thalamus',134,208],['insula',58,172]]},
-  coronal:{label:'Coronal',vb:'0 0 300 280',
-    draw:p=>`<rect width="300" height="280" ${F(p.bg)}/>
-      <ellipse cx="150" cy="140" rx="125" ry="118" ${F(p.gray)}/>
-      <ellipse cx="150" cy="140" rx="108" ry="100" ${F(p.white)}/>
-      <rect x="148" y="22" width="4" height="46" ${F(p.bg)}/>
-      <rect x="147" y="122" width="6" height="40" ${F(p.csf)}/>
-      ${mirror(`
-        <path d="M146 84 C132 82 124 90 126 102 L146 108Z" ${F(p.csf)}/>
-        <ellipse cx="122" cy="104" rx="9" ry="13" ${F(p.gray)}/>
-        <ellipse cx="88" cy="138" rx="13" ry="26" ${F(p.deep)}/>
-        <ellipse cx="102" cy="142" rx="6" ry="17" ${F(p.pale)}/>
-        <ellipse cx="60" cy="140" rx="5" ry="28" ${F(p.gray)}/>
-        <path d="M27 160 L57 163 L57 168 L27 171Z" ${F(p.bg)}/>`)}`,
-    pins:[['cc',150,76],['lv',137,95],['caudate',119,108],['ic',111,124],['putamen',84,146],['gp',102,148],['insula',60,132],['latsulcus',38,166]]},
-  sagittal:{label:'Sagittal (midline)',vb:'0 0 320 280',
-    draw:p=>`<rect width="320" height="280" ${F(p.bg)}/>
-      <ellipse cx="258" cy="215" rx="44" ry="32" ${F(p.gray)}/>
-      <path d="M222 215 L286 205 M238 218 L282 230 M244 210 L272 189" style="stroke:${p.white};stroke-width:3;fill:none"/>
-      <path d="M160 168 L210 168 L212 195 C218 210 218 235 208 245 L206 275 L180 275 L178 245 C162 235 160 210 168 195Z" ${F(p.gray)}/>
-      <ellipse cx="178" cy="220" rx="22" ry="24" ${F(p.gray)}/>
-      <path d="M212 200 L232 214 L212 232Z" ${F(p.csf)}/>
-      <path d="M30 120 C30 50 110 18 180 22 C250 26 300 70 296 130 C294 170 270 185 240 178 L200 170 L150 175 C110 180 60 175 40 160 C32 150 30 135 30 120Z" ${F(p.gray)}/>
-      <path d="M75 116 C95 58 228 54 256 120" style="stroke:${p.line};stroke-width:2.5;fill:none"/>
-      <path d="M95 118 C110 80 215 75 238 118 C240 130 228 132 222 124 C205 98 125 98 108 125 C100 130 92 128 95 118Z" ${F(p.white)}/>
-      <ellipse cx="185" cy="148" rx="26" ry="14" ${F(p.deep)}/>
-      <ellipse cx="145" cy="166" rx="14" ry="9" ${F(p.deep)}/>
-      <path d="M216 122 C195 128 170 135 150 158" style="stroke:${p.white};stroke-width:5;fill:none"/>`,
-    pins:[['cc',165,95],['cingulate',165,76],['fornix',196,129],['thalamus',190,152],['hypothalamus',143,167],['midbrain',190,182],['pons',176,222],['medulla',193,260],['fourthv',219,215],['cerebellum',266,224]]},
+const MRI={
+  horizontal:{label:'Horizontal',img:'axial',box:[-75,75,-110,75],      // slice at z = +8 mm
+    pins:[['cc',0,28],['lv',-6,16],['caudate',-13,13],['ic',-21,-10],['putamen',-26,2],['gp',-18,-3],['thalamus',-11,-18],['insula',-38,0]]},
+  coronal:{label:'Coronal',img:'coronal',box:[-75,75,-45,80],           // slice at y = +4 mm
+    pins:[['cc',0,24],['lv',-7,17],['caudate',-13,12],['ic',-19,6],['putamen',-25,0],['gp',-17,-2],['insula',-38,4],['latsulcus',-50,-2]]},
+  sagittal:{label:'Sagittal (midline)',img:'sagittal',box:[-110,75,-75,80], // slice at x = +4 mm, front on the left
+    pins:[['cingulate',-5,40],['cc',-5,24],['fornix',-10,14],['thalamus',-16,6],['hypothalamus',-3,-10],['midbrain',-22,-12],['pons',-25,-30],['medulla',-38,-50],['fourthv',-38,-28],['cerebellum',-62,-30]]},
 };
+// Turn one MRI slice and its labels into an SVG whose units are millimetres
+function mriSvg(s,seq){
+  const [a0,a1,b0,b1]=s.box,flip=s.img==='sagittal';   // sagittal: front (+y) drawn on the left
+  const vx=flip?-a1:a0,w=a1-a0,h=b1-b0;
+  const pins=s.pins.map(([id,a,b])=>[id,flip?-a:a,-b]);
+  const pic=`<rect x="${vx}" y="${-b1}" width="${w}" height="${h}" fill="#000"/><image href="img/mri/${s.img}_${seq}.jpg" x="${vx}" y="${-b1}" width="${w}" height="${h}" preserveAspectRatio="none"/>`;
+  const tags=flip?`<text class="lr" x="${vx+4}" y="${-b1+10}">Front</text>`:`<text class="lr" x="${vx+4}" y="${-b1+10}">L</text><text class="lr" x="${vx+w-4}" y="${-b1+10}" text-anchor="end">R</text>`;
+  return svg(`${vx} ${-b1} ${w} ${h}`,pic+tags,pins,.55);
+}
+// Dissected-brain photos we have so far (add more here as you photograph them)
+const cadaver=plane=>plane==='sagittal'?VIEWS.medial:null;
 
 /* =====================================================================
    4. WHOLE-BRAIN VIEWS (page 1)
@@ -352,17 +327,20 @@ const BRAIN3D_PINS=[['frontal'],['parietal'],['temporal'],['occipital'],['cerebe
 
 /* =====================================================================
    5. TRACTS (page 3)
-   pos: [dx, dy] inside each slice. dx -1 = patient's left, +1 = right.
-   dy -1 = front (anterior), +1 = back (posterior).
+   Each level is a real MRI slice: cortex z=+55, internal capsule z=+8,
+   midbrain z=-12, pons z=-30, medulla z=-50, upper cord z=-70 (mm).
+   Tract positions are MNI [x, y] in mm at that slice.
    ===================================================================== */
 const LEVELS=[
-  {k:'cortex',label:'Cerebral cortex',cx:330,cy:70,rx:85,ry:58,w:0.7,y:0.72},
-  {k:'ic',label:'Internal capsule',cx:278,cy:178,rx:78,ry:54,w:0.35,y:0.3},
-  {k:'midbrain',label:'Midbrain',cx:226,cy:282,rx:46,ry:32,w:0.15,y:0.02},
-  {k:'pons',label:'Pons',cx:182,cy:368,rx:52,ry:36,w:0.17,y:-0.32},
-  {k:'medulla',label:'Medulla',cx:138,cy:452,rx:38,ry:28,w:0.12,y:-0.65},
-  {k:'cord',label:'Spinal cord',cx:94,cy:536,rx:30,ry:22,w:0.08,y:-1.2},
+  {k:'cortex',  label:'Cerebral cortex',  box:[-75,75,-110,75],x:360,y:0,  w:140,h:173,y3:.72,labelLeft:true},
+  {k:'ic',      label:'Internal capsule', box:[-75,75,-110,75],x:280,y:125,w:140,h:173,y3:.3},
+  {k:'midbrain',label:'Midbrain',         box:[-35,35,-55,15], x:215,y:285,w:105,h:105,y3:.02},
+  {k:'pons',    label:'Pons',             box:[-30,30,-60,0],  x:160,y:375,w:95, h:95, y3:-.32},
+  {k:'medulla', label:'Medulla',          box:[-25,25,-70,-20],x:110,y:460,w:85, h:85, y3:-.65},
+  {k:'cord',    label:'Upper spinal cord',box:[-15,15,-61,-31],x:60, y:540,w:75, h:75, y3:-1.2},
 ];
+// mm (MNI x, y) -> position on the stacked picture
+const onLevel=(L,[a,b])=>[L.x+(a-L.box[0])/(L.box[1]-L.box[0])*L.w, L.y+(L.box[3]-b)/(L.box[3]-L.box[2])*L.h];
 const SYSTEMS={
   motor:{label:'Motor system',tracts:['cst']},
   sensory:{label:'Sensory system',tracts:['dcml','stt']},
@@ -371,40 +349,40 @@ const TRACTS={
   cst:{name:'Corticospinal tract',color:'#c0392b',dir:'Descending (motor)',histo:'pyr',
     fn:'Voluntary, skilled movement, especially fine movements of the fingers.',
     clin:'A lesion above the crossing (for example an internal capsule stroke) causes weakness of the opposite side of the body with upper motor neuron signs: stiffness (spasticity), brisk reflexes and a positive Babinski sign. A lesion in the spinal cord causes weakness on the same side, below the lesion.',
-    lv:{cortex:[[-.55,-.15],'Starts in the precentral gyrus (primary motor cortex) of the LEFT hemisphere, home of the upper motor neurons including giant Betz cells.'],
-        ic:[[-.3,.2],'Fibres funnel down through the posterior limb of the internal capsule.'],
-        midbrain:[[-.5,-.55],'Runs in the middle part of the cerebral peduncle (crus cerebri) on the front of the midbrain.'],
-        pons:[[-.32,-.5],'Breaks into small bundles scattered among the pontine nuclei in the front (basilar) part of the pons.'],
-        medulla:[[-.3,-.65],'Regroups as the pyramid on the front of the medulla. At the lower end of the medulla about 85 to 90% of fibres cross to the other side (pyramidal decussation).'],
-        cord:[[.55,.15],'Crossed fibres run down the RIGHT lateral corticospinal tract and end on lower motor neurons in the anterior horn, which leave via the ventral root to the muscles.']},
-    end:[.95,-.45]},
+    lv:{cortex:[[-35,-18],'Starts in the precentral gyrus (primary motor cortex) of the LEFT hemisphere, home of the upper motor neurons including giant Betz cells.'],
+        ic:[[-22,-12],'Fibres funnel down through the posterior limb of the internal capsule.'],
+        midbrain:[[-14,-16],'Runs in the middle part of the cerebral peduncle (crus cerebri) on the front of the midbrain.'],
+        pons:[[-8,-22],'Breaks into small bundles scattered among the pontine nuclei in the front (basilar) part of the pons.'],
+        medulla:[[-3,-37],'Regroups as the pyramid on the front of the medulla. At the lower end of the medulla about 85 to 90% of fibres cross to the other side (pyramidal decussation).'],
+        cord:[[4,-46],'Crossed fibres run down the RIGHT lateral corticospinal tract and end on lower motor neurons in the anterior horn, which leave via the ventral root to the muscles.']},
+    end:[5,-38]},
   dcml:{name:'Dorsal column - medial lemniscus',color:'#2471a3',dir:'Ascending (sensory)',histo:'ml',
     fn:'Fine (discriminative) touch, vibration and conscious proprioception, which is the sense of where your joints are.',
     clin:'Damage to the dorsal columns causes loss of vibration and position sense on the same side, below the lesion, and a positive Romberg sign (the patient sways with eyes closed). Classic causes are vitamin B12 deficiency (subacute combined degeneration) and tabes dorsalis (neurosyphilis).',
-    start:[.95,.35],
-    lv:{cord:[[.2,.65],'Enters from the RIGHT side of the body through the dorsal root and goes up on the SAME side in the dorsal column (fasciculus gracilis for the leg, cuneatus for the arm).'],
-        medulla:[[-.12,0],'Synapses in nucleus gracilis and cuneatus. The next neurons cross the midline (internal arcuate fibres) and form the LEFT medial lemniscus.'],
-        pons:[[-.25,.15],'The medial lemniscus lies in the back part (tegmentum) of the pons.'],
-        midbrain:[[-.45,.15],'Moves outward in the midbrain tegmentum on its way to the thalamus.'],
-        ic:[[-.28,.38],'Synapses in the VPL nucleus of the thalamus, then rises through the posterior limb of the internal capsule.'],
-        cortex:[[-.5,.15],'Ends in the postcentral gyrus (primary somatosensory cortex).']}},
+    start:[6,-49],
+    lv:{cord:[[1,-48],'Enters from the RIGHT side of the body through the dorsal root and goes up on the SAME side in the dorsal column (fasciculus gracilis for the leg, cuneatus for the arm).'],
+        medulla:[[-2,-43],'Synapses in nucleus gracilis and cuneatus. The next neurons cross the midline (internal arcuate fibres) and form the LEFT medial lemniscus.'],
+        pons:[[-5,-32],'The medial lemniscus lies in the back part (tegmentum) of the pons.'],
+        midbrain:[[-9,-24],'Moves outward in the midbrain tegmentum on its way to the thalamus.'],
+        ic:[[-17,-20],'Synapses in the VPL nucleus of the thalamus, then rises through the posterior limb of the internal capsule.'],
+        cortex:[[-38,-32],'Ends in the postcentral gyrus (primary somatosensory cortex).']}},
   stt:{name:'Spinothalamic tract',color:'#1e8449',dir:'Ascending (sensory)',histo:'stt',
     fn:'Pain and temperature (lateral spinothalamic tract), plus crude touch and pressure (anterior spinothalamic tract).',
     clin:'Because it crosses early, inside the cord, a one-sided cord injury (Brown-Sequard syndrome) causes loss of pain and temperature on the OPPOSITE side. Syringomyelia damages the crossing fibres, giving a "cape-like" loss of pain and temperature over both shoulders.',
-    start:[.95,.35],
-    lv:{cord:[[-.6,-.1],'Pain fibres from the RIGHT side synapse in the dorsal horn. The next neurons cross within 1 to 2 segments (anterior white commissure) and go up in the LEFT anterolateral column.'],
-        medulla:[[-.65,.05],'Runs on the outer (lateral) side of the medulla, behind the inferior olive. A lateral medullary stroke here causes pain loss on the opposite side of the body.'],
-        pons:[[-.55,.2],'Stays lateral in the pontine tegmentum, next to the medial lemniscus.'],
-        midbrain:[[-.55,.2],'Lateral midbrain tegmentum, beside the medial lemniscus.'],
-        ic:[[-.28,.38],'Synapses in the VPL nucleus of the thalamus, then rises through the posterior limb of the internal capsule.'],
-        cortex:[[-.5,.15],'Ends in the postcentral gyrus (primary somatosensory cortex).']}},
+    start:[6,-49],
+    lv:{cord:[[-5,-41],'Pain fibres from the RIGHT side synapse in the dorsal horn. The next neurons cross within 1 to 2 segments (anterior white commissure) and go up in the LEFT anterolateral column.'],
+        medulla:[[-8,-44],'Runs on the outer (lateral) side of the medulla, behind the inferior olive. A lateral medullary stroke here causes pain loss on the opposite side of the body.'],
+        pons:[[-12,-33],'Stays lateral in the pontine tegmentum, next to the medial lemniscus.'],
+        midbrain:[[-12,-27],'Lateral midbrain tegmentum, beside the medial lemniscus.'],
+        ic:[[-17,-20],'Synapses in the VPL nucleus of the thalamus, then rises through the posterior limb of the internal capsule.'],
+        cortex:[[-38,-32],'Ends in the postcentral gyrus (primary somatosensory cortex).']}},
 };
 
 /* =====================================================================
    6. STATE + RENDERING
    ===================================================================== */
 const $=s=>document.querySelector(s);
-const st={view:'3d',plane:'horizontal',sys:'motor',tract:'cst',level:null,cmpPlane:'horizontal',mode:'t1'};
+const st={view:'3d',plane:'horizontal',sys:'motor',tract:'cst',level:null,cmpPlane:'sagittal',mode:'t1'};
 const tabs=(items,cur,attr)=>Object.entries(items).map(([k,v])=>`<button class="tab${k===cur?' on':''}" data-${attr}="${k}">${v.label}</button>`).join('');
 
 function descHtml(title,fn,clin,extra){
@@ -422,7 +400,7 @@ function select(page,id){
   page.querySelectorAll('[data-id]').forEach(el=>el.classList.toggle('on',el.dataset.id===id));
   if(page.id==='p-views'&&view3d)view3d.highlight(id);
 }
-const svg=(vb,inner,pins)=>`<svg viewBox="${vb}" role="img">${inner}${pins?pinsSvg(pins):''}</svg>`;
+const svg=(vb,inner,pins,k)=>`<svg viewBox="${vb}" role="img">${inner}${pins?pinsSvg(pins,k):''}</svg>`;
 
 function renderViews(){
   $('#view-thumbs').innerHTML=Object.entries(VIEWS).map(([k,v])=>`<button class="thumb${k===st.view?' on':''}" data-view="${k}">${v.draw?svg(v.vb,v.draw()):'<span class="t3d">3D</span>'}<span>${v.label}</span></button>`).join('');
@@ -433,48 +411,48 @@ function renderViews(){
   select($('#p-views'),pins[0][0]);
 }
 function renderSections(){
-  const s=SECTIONS[st.plane];
-  $('#sec-tabs').innerHTML=tabs(SECTIONS,st.plane,'plane');
-  $('#sec-stage').innerHTML=svg(s.vb,s.draw(PAL.cadaver),s.pins);
+  const s=MRI[st.plane];
+  $('#sec-tabs').innerHTML=tabs(MRI,st.plane,'plane');
+  $('#sec-stage').innerHTML=mriSvg(s,'t1');
   $('#sec-chips').innerHTML=chipsHtml(s.pins);
   select($('#p-sections'),s.pins[0][0]);
 }
+const MODES={t1:{label:'MRI T1'},t2:{label:'MRI T2'},histo:{label:'Histology'}};
+const missing=html=>`<div class="missing"><p>${html}</p></div>`;
 function renderCompare(){
-  const s=SECTIONS[st.cmpPlane];
-  $('#cmp-tabs').innerHTML=tabs(SECTIONS,st.cmpPlane,'cplane');
-  $('#mode-tabs').innerHTML=tabs({t1:PAL.t1,t2:PAL.t2,myelin:PAL.myelin},st.mode,'mode');
-  $('#cmp-left').innerHTML=svg(s.vb,s.draw(PAL.cadaver),s.pins);
-  $('#cmp-right').innerHTML=svg(s.vb,s.draw(PAL[st.mode]),s.pins);
+  const s=MRI[st.cmpPlane],cad=cadaver(st.cmpPlane);
+  $('#cmp-tabs').innerHTML=tabs(MRI,st.cmpPlane,'cplane');
+  $('#mode-tabs').innerHTML=tabs(MODES,st.mode,'mode');
+  // Number the photo's labels the same way as the MRI, so "3" means the same structure on both sides
+  const order=s.pins.map(p=>p[0]);
+  const photoPins=cad&&cad.pins.filter(p=>order.includes(p[0])).map(p=>[...p,order.indexOf(p[0])+1]);
+  $('#cmp-left').innerHTML=cad?svg(cad.vb,cad.draw(),photoPins,.65):
+    missing(`No dissected-brain photo for the ${s.label.toLowerCase()} plane yet.<br>Add one to <code>img/</code> and list it in <code>cadaver()</code>.`);
+  $('#cmp-right').innerHTML=st.mode==='histo'?missing('No real stained section yet.<br>A licensed histology slide will go here.'):mriSvg(s,st.mode);
   select($('#p-compare'),s.pins[0][0]);
 }
 
 /* ----- Tract page ----- */
 // Points of the tract on the stacked slices, top (cortex) to bottom (cord)
 function tractPoints(t){
-  const pts=LEVELS.map(L=>{const [dx,dy]=t.lv[L.k][0];return{k:L.k,x:L.cx+dx*L.rx,y:L.cy+dy*L.ry}});
-  const cord=LEVELS[5],extra=t.start||t.end;
-  pts.push({k:'cord',x:cord.cx+extra[0]*cord.rx,y:cord.cy+extra[1]*cord.ry,root:true});
+  const pts=LEVELS.map(L=>{const [x,y]=onLevel(L,t.lv[L.k][0]);return{k:L.k,x,y}});
+  const [x,y]=onLevel(LEVELS[5],t.start||t.end);   // where fibres enter (sensory) or leave (motor) the cord
+  pts.push({k:'cord',x,y,root:true});
   return pts;
-}
-function sliceShape(L){
-  const {cx,cy,rx,ry}=L;
-  if(L.k==='cortex'||L.k==='ic')return `<ellipse class="slab" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#b98f6a"/><ellipse cx="${cx}" cy="${cy}" rx="${rx*.86}" ry="${ry*.84}" fill="#f0e2c8"/>`+
-    (L.k==='ic'?`<ellipse cx="${cx-rx*.25}" cy="${cy}" rx="${rx*.09}" ry="${ry*.4}" fill="#a07a58"/><ellipse cx="${cx+rx*.25}" cy="${cy}" rx="${rx*.09}" ry="${ry*.4}" fill="#a07a58"/>`:'');
-  if(L.k==='cord')return `<ellipse class="slab" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#f0e2c8"/><path d="M${cx-14} ${cy-12} Q${cx-4} ${cy} ${cx-12} ${cy+12} M${cx+14} ${cy-12} Q${cx+4} ${cy} ${cx+12} ${cy+12} M${cx-8} ${cy} L${cx+8} ${cy}" stroke="#b98f6a" stroke-width="6" fill="none"/>`;
-  return `<ellipse class="slab" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#d9b994"/><ellipse cx="${cx}" cy="${cy+ry*.45}" rx="${rx*.12}" ry="${ry*.2}" fill="#4a372b"/>`;
 }
 function renderTracts(){
   $('#sys-tabs').innerHTML=tabs(SYSTEMS,st.sys,'sys');
   $('#tract-chips').innerHTML=SYSTEMS[st.sys].tracts.map(k=>`<button class="chip${k===st.tract?' on':''}" data-tract="${k}">${TRACTS[k].name}</button>`).join('');
   const t=TRACTS[st.tract],pts=tractPoints(t);
   const slices=LEVELS.map(L=>`<g class="level${st.level===L.k?' on':''}" data-level="${L.k}" tabindex="0" role="button" aria-label="${L.label}">
-      ${sliceShape(L)}<line x1="${L.cx}" y1="${L.cy-L.ry}" x2="${L.cx}" y2="${L.cy+L.ry}" stroke="#6c6f7a" stroke-dasharray="3 3"/>
-      <text class="lvl-label" x="${L.cx+L.rx+12}" y="${L.cy+5}">${L.label}</text></g>`).join('');
+      <rect class="slab" x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" fill="#000"/>
+      <image href="img/mri/lvl_${L.k}.jpg" x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" preserveAspectRatio="none"/>
+      <text class="lvl-label" x="${L.labelLeft?L.x-10:L.x+L.w+10}" y="${L.y+L.h/2+5}" text-anchor="${L.labelLeft?'end':'start'}">${L.label}</text></g>`).join('');
   const line=pts.slice(0,6).map(p=>`${p.x},${p.y}`).join(' ');
   const root=pts[6],cordPt=pts[5];
-  $('#tract-stage').innerHTML=`<svg viewBox="0 0 520 590" role="img" aria-label="${t.name} through six levels">
+  $('#tract-stage').innerHTML=`<svg viewBox="0 0 560 625" role="img" aria-label="${t.name} through six levels">
     ${slices}
-    <text x="${LEVELS[0].cx-LEVELS[0].rx}" y="18" class="lvl-label">L</text><text x="${LEVELS[0].cx+LEVELS[0].rx-8}" y="18" class="lvl-label">R</text>
+    <text class="lr big" x="${LEVELS[0].x+6}" y="16">L</text><text class="lr big" x="${LEVELS[0].x+LEVELS[0].w-6}" y="16" text-anchor="end">R</text>
     <polyline points="${line}" fill="none" stroke="${t.color}" stroke-width="4" stroke-linejoin="round" opacity=".9" pointer-events="none"/>
     <line x1="${cordPt.x}" y1="${cordPt.y}" x2="${root.x}" y2="${root.y}" stroke="${t.color}" stroke-width="4" pointer-events="none"/>
     ${pts.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="5" fill="${t.color}" stroke="#fff" stroke-width="1.5" pointer-events="none"/>`).join('')}
@@ -628,7 +606,9 @@ if(window.THREE&&THREE.OrbitControls){
   loc3d.setTract=(t,level)=>{
     if(tractObj){loc3d.scene.remove(tractObj)}
     tractObj=new THREE.Group();
-    const p3=LEVELS.map(L=>{const [dx,dy]=t.lv[L.k][0],stem=L.k!=='cortex'&&L.k!=='ic';return new THREE.Vector3(dx*L.w,L.y,-dy*L.w-(stem?.18:0))});
+    // mm -> model units (the brainstem in the model is drawn a little wider than life)
+    const p3=LEVELS.map(L=>{const [a,b]=t.lv[L.k][0],stem=L.k!=='cortex'&&L.k!=='ic';
+      return stem?new THREE.Vector3(a*.012,L.y3,(b+25)*.012-.16):new THREE.Vector3(a*.0095,L.y3,(b+17)*.0095)});
     const mat=new THREE.MeshStandardMaterial({color:t.color,emissive:t.color,emissiveIntensity:.35});
     tractObj.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p3),120,.028,10),mat));
     p3.forEach((p,i)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(LEVELS[i].k===level?.075:.045,16,12),LEVELS[i].k===level?new THREE.MeshBasicMaterial({color:0xffffff}):mat);m.position.copy(p);tractObj.add(m)});
