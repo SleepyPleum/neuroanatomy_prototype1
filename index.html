@@ -633,8 +633,8 @@ function renderCompare(){
   const order=s.pins.map(p=>p[0]);
   const photoPins=cad&&cad.pins.filter(p=>order.includes(p[0])).map(p=>[...p,order.indexOf(p[0])+1]);
   $('#cmp-left').innerHTML=cad?svg(cad.vb,cad.draw(),photoPins,.65):
-    missing(`No dissected-brain photo for the ${s.label.toLowerCase()} plane yet.<br>Add one to <code>img/</code> and list it in <code>cadaver()</code>.`);
-  $('#cmp-right').innerHTML=st.mode==='histo'?missing('No real stained section yet.<br>A licensed histology slide will go here.'):mriSvg(s,st.mode);
+    missing('TBC');
+  $('#cmp-right').innerHTML=st.mode==='histo'?missing('TBC'):mriSvg(s,st.mode);
   select($('#p-compare'),s.pins[0][0]);
 }
 
