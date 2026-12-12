@@ -31,12 +31,24 @@ button{font:inherit;cursor:pointer}
 :focus-visible{outline:3px solid var(--active);outline-offset:2px}
 
 /* ---------- Top bar ---------- */
-header{background:var(--bar);color:#fff;padding:14px 24px;display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center}
-header h1{margin:0;font-size:22px;font-weight:600}
-nav{display:flex;flex-wrap:wrap;gap:6px}
-nav a{color:#fff;text-decoration:none;padding:10px 14px;border-radius:6px;font-size:15px;min-height:44px;display:flex;align-items:center}
-nav a:hover{background:rgba(255,255,255,.12)}
-nav a.on{background:var(--navy)}
+header{background:var(--bar);color:#fff;padding:12px 24px;display:flex;flex-wrap:wrap;gap:12px 32px;align-items:center;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+header h1{margin:0;font-size:21px;font-weight:600;display:flex;align-items:center;gap:10px;letter-spacing:.2px}
+.logo{width:30px;height:30px;flex:none;fill:rgba(255,255,255,.16);stroke:#fff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+/* Menu: one rounded tray holding four pill buttons; the current page is a navy pill */
+nav{display:flex;gap:4px;padding:4px;background:rgba(0,0,0,.16);border-radius:12px}
+nav a{color:rgba(255,255,255,.86);text-decoration:none;padding:8px 16px 8px 8px;border-radius:9px;font-size:14.5px;font-weight:500;min-height:44px;display:flex;align-items:center;gap:9px;white-space:nowrap;transition:background .15s,color .15s}
+nav .num{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.16);font-size:13px;font-weight:600;flex:none;transition:background .15s,color .15s}
+nav a:hover{background:rgba(255,255,255,.12);color:#fff}
+nav a.on{background:var(--navy);color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+nav a.on .num{background:#fff;color:var(--navy)}
+/* Phones: the menu becomes one row you can swipe sideways */
+@media(max-width:760px){
+  header{padding:10px 12px;gap:10px}
+  header h1{font-size:18px}
+  nav{width:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+  nav::-webkit-scrollbar{display:none}
+  nav a{flex:none;scroll-snap-align:start;padding-right:12px;font-size:14px}
+}
 
 main{max-width:1280px;margin:0 auto;padding:28px 20px 48px}
 .page{display:none}
@@ -168,12 +180,12 @@ footer{max-width:1280px;margin:0 auto;padding:0 20px 32px;font-size:13px;color:v
 <body>
 
 <header>
-  <h1>Neuroanatomy prototype 1</h1>
-  <nav>
-    <a href="#views">1. Brain views</a>
-    <a href="#sections">2. Brain sections</a>
-    <a href="#tracts">3. Tracts by system</a>
-    <a href="#compare">4. Section vs imaging</a>
+  <h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5c-2-2.2-6.4-2-7.8.8C5.4 6 3.6 8.6 4.4 11.4 2.6 13 2.6 16 4.2 17.6c-.8 2.8 1 5.6 3.8 5.8 1.2 2.8 5 3.6 8 1.6 3 2 6.8 1.2 8-1.6 2.8-.2 4.6-3 3.8-5.8 1.6-1.6 1.6-4.6-.2-6.2.8-2.8-1-5.4-3.8-5.6C22.4 3 18 2.8 16 5z"/><path d="M16 5v20M10 10.5c2 0 3 1.5 3 3M22 10.5c-2 0-3 1.5-3 3M9 18c1.5-.5 3 .5 3.5 2M23 18c-1.5-.5-3 .5-3.5 2" fill="none"/></svg>Neuroanatomy prototype 1</h1>
+  <nav aria-label="Pages">
+    <a href="#views"><span class="num">1</span>Brain views</a>
+    <a href="#sections"><span class="num">2</span>Brain sections</a>
+    <a href="#tracts"><span class="num">3</span>Tracts by system</a>
+    <a href="#compare"><span class="num">4</span>Section vs imaging</a>
   </nav>
 </header>
 
@@ -966,6 +978,8 @@ function route(){
   const p=PAGES.includes(location.hash.slice(1))?location.hash.slice(1):'views';
   PAGES.forEach(k=>$('#p-'+k).classList.toggle('on',k===p));
   document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+p));
+  const cur=document.querySelector('nav a.on');cur.setAttribute('aria-current','page');document.querySelectorAll('nav a:not(.on)').forEach(a=>a.removeAttribute('aria-current'));
+  cur.parentNode.scrollLeft=cur.offsetLeft-cur.parentNode.offsetLeft-8;   // phones: keep the current page in view
 }
 addEventListener('hashchange',route);
 renderViews();renderSections();renderTracts();renderCompare();route();
