@@ -128,7 +128,14 @@ main{max-width:1280px;margin:0 auto;padding:28px 20px 48px}
 .hpin circle{fill:#fff;stroke:#3b3470;stroke-width:1.5}
 .hpin text{font:600 8px Poppins,sans-serif;text-anchor:middle;fill:#3b3470}
 .hpin.on circle{fill:var(--active);stroke:#fff}.hpin.on text{fill:#fff}
+.pwrap{position:relative}.pwrap img{display:block;width:100%;border-radius:4px}
+.ppin{position:absolute;transform:translate(-50%,-50%);width:18px;height:18px;border-radius:50%;background:#fff;border:1.5px solid #3b3470;color:#3b3470;font:600 10px/15px Poppins,sans-serif;text-align:center}
+.ppin.on{background:var(--active);border-color:#fff;color:#fff}
 .hside{font:600 12px Poppins,sans-serif;fill:#6c6f7a}
+.htabs{display:flex;gap:6px;padding:0 10px 8px}
+.htab{flex:1;border:1px solid var(--bar);background:transparent;color:var(--ink);border-radius:6px;padding:6px 8px;min-height:36px;font-size:13px}
+.htab[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.hmissing{background:#fff;border:2px dashed #b9a8c6;border-radius:4px;padding:18px 12px;text-align:center;font-size:13px;color:#5b5d68}
 .hlegend{margin:8px 0 0;padding-left:22px;font-size:13px;line-height:1.45;color:var(--ink)}
 .hlegend li.on{color:var(--active);font-weight:600}
 .hnote{margin:6px 0 0;font-size:12px;color:var(--soft)}
@@ -218,7 +225,8 @@ footer{max-width:1280px;margin:0 auto;padding:0 20px 32px;font-size:13px;color:v
           <canvas id="loc3d"></canvas>
         </div>
         <div class="box">
-          <h3>Histology: open medulla (sketch)</h3>
+          <h3>Histology: open medulla</h3>
+          <div class="htabs"><button class="htab" data-hmode="photo" aria-pressed="false">Real slide</button><button class="htab" data-hmode="draw" aria-pressed="true">Simplified drawing</button></div>
           <div id="histo"></div>
         </div>
       </div>
@@ -672,7 +680,18 @@ const HISTO=[ // id, label, shape (left half), kind: 'wm' = fibre tract, 'gm' = 
   {k:'pyr', label:'Pyramid (corticospinal fibres)', svg:'<path d="M147 160 L147 192 C130 194 114 186 110 172 C118 162 132 158 147 160Z"/>', kind:'wm', pin:[172,178]},
 ];
 const STAIN={wm:'#3b3470',gm:'#cbb7d6'};
+/* Real slide: put a licensed photo at img/histo/medulla.jpg, write its credit here,
+   and add pins as [structure key, x%, y%] measured on the photo. */
+const HISTO_PHOTO={src:'img/histo/medulla.jpg',credit:'',pins:[]};
+let histoMode='draw';
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.htab');if(!b)return;
+  histoMode=b.dataset.hmode;
+  document.querySelectorAll('.htab').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  renderHisto(TRACTS[st.tract]);
+});
 function renderHisto(t){
+  if(histoMode==='photo')return renderHistoPhoto(t);
   const shape=(h,side)=>{
     const lit=side==='L'&&h.k===t.histo,col=lit?t.color:h.k==='ion'?'#8a74a3':STAIN[h.kind];   // olive: mid-tone wavy band
     const stroke=h.k==='ion';                                   // the olive is drawn as a wavy line
@@ -690,6 +709,20 @@ function renderHisto(t){
     </svg>
     <ol class="hlegend">${HISTO.map(h=>`<li class="${h.k===t.histo?'on':''}">${h.label}</li>`).join('')}</ol>
     <p class="hnote">Drawing in the style of a myelin stain: fibre tracts dark, grey matter pale. The highlighted tract is coloured on the left.</p>`;
+}
+
+// The real-slide view: shows the photo if it exists, otherwise explains what is needed
+function renderHistoPhoto(t){
+  const box=$('#histo'),img=new Image();
+  img.onload=()=>{
+    const pins=HISTO_PHOTO.pins.map(([k,x,y])=>{const i=HISTO.findIndex(h=>h.k===k);
+      return `<span class="ppin${k===t.histo?' on':''}" style="left:${x}%;top:${y}%">${i+1}</span>`}).join('');
+    box.innerHTML=`<div class="pwrap"><img src="${HISTO_PHOTO.src}" alt="Stained section of the medulla">${pins}</div>
+      <ol class="hlegend">${HISTO.map(h=>`<li class="${h.k===t.histo?'on':''}">${h.label}</li>`).join('')}</ol>
+      <p class="hnote">${HISTO_PHOTO.credit}</p>`;
+  };
+  img.onerror=()=>{box.innerHTML=`<div class="hmissing">No real slide added yet.<br>Save a licensed myelin-stained medulla photo as <code>img/histo/medulla.jpg</code>.<br><br>Use <b>Simplified drawing</b> for now.</div>`};
+  img.src=HISTO_PHOTO.src;
 }
 
 /* ----- 3D BRAIN (Three.js) -----
