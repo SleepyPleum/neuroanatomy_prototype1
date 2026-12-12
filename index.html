@@ -703,7 +703,6 @@ document.addEventListener('click',e=>{
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-hk]');if(!el)return;
   st.hk=st.hk===el.dataset.hk?null:el.dataset.hk;   // tap again to go back to the tract
-  if(st.hk)descMode='open';                          // make sure the description is visible
   renderTracts();
 });
 // Numbered list under the picture; each line can be tapped like its number
