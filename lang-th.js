@@ -50,7 +50,7 @@ labels:{
 data:{
   frontal:{th:"สมองกลีบหน้า",
     fn:"วางแผน ตัดสินใจ บุคลิกภาพและพฤติกรรม มีเปลือกสมองสั่งการปฐมภูมิ (primary motor cortex) ควบคุมการเคลื่อนไหวตามใจ และมักมี Broca's area สำหรับการพูดอยู่ทางซีกซ้าย",
-    loc:"อยู่หน้าต่อ central sulcus และเหนือ lateral sulcus ประกอบด้วย precentral gyrus, superior, middle และ inferior frontal gyri รวมทั้งผิวด้าน orbital เหนือเบ้าตา",
+    loc:"อยู่ด้านหน้า central sulcus และเหนือ lateral sulcus ประกอบด้วย precentral gyrus, superior, middle และ inferior frontal gyri รวมทั้งผิวด้าน orbital เหนือเบ้าตา",
     more:"Primary motor cortex (Brodmann area 4), premotor และ supplementary motor area (area 6), frontal eye field (area 8), Broca's area (area 44 และ 45) และ prefrontal cortex สำหรับ executive function",
     blood:"ผิวด้านนอก: middle cerebral artery (MCA) ผิวด้านใน: anterior cerebral artery (ACA)",
     clin:"รอยโรคอาจทำให้บุคลิกภาพเปลี่ยน ขาดการยับยั้งชั่งใจ (disinhibition) อ่อนแรงซีกตรงข้าม หรือพูดลำบาก (expressive aphasia)<br>รอยโรคที่ frontal eye field ทำให้ตาทั้งสองข้างเบนไปทางด้านเดียวกับรอยโรค<br>รอยโรคกลีบหน้าอาจทำให้รีเฟล็กซ์แบบเด็กแรกเกิดกลับมา (primitive reflex เช่น grasp reflex) หรือทำให้เฉื่อยชา ขาดแรงจูงใจ (abulia)"},
