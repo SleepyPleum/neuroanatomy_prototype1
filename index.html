@@ -52,7 +52,15 @@ main{max-width:1280px;margin:0 auto;padding:28px 20px 48px}
 
 /* ---------- Description card (same on every page) ---------- */
 .desc{background:var(--card);position:sticky;top:16px}
-.desc-head{background:var(--bar);color:#fff;text-align:center;padding:16px;font-size:17px}
+.desc-head{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border:0;background:var(--bar);color:#fff;padding:16px;font-size:17px;min-height:44px}
+.desc-head .chev{font-size:13px;transition:transform .2s}
+/* Minimized: after scrolling down, only the header and the structure's name stay visible */
+.desc.mini .desc-body{padding:8px 18px}
+.desc.mini dt,.desc.mini dd:not(.name),.desc.mini .empty{display:none}
+.desc.mini .desc-head{padding:10px}
+.desc.mini .chev{transform:rotate(180deg)}
+.desc{transition:box-shadow .2s}
+.desc.mini{box-shadow:0 4px 14px rgba(0,0,0,.18)}
 .desc-body{padding:18px}
 .desc-body dt{color:var(--soft);font-size:14px;font-weight:500;margin-top:12px}
 .desc-body dt:first-child{margin-top:0}
@@ -388,9 +396,10 @@ const $=s=>document.querySelector(s);
 const st={view:'3d',plane:'horizontal',sys:'motor',tract:'cst',level:null,cmpPlane:'sagittal',mode:'t1'};
 const tabs=(items,cur,attr)=>Object.entries(items).map(([k,v])=>`<button class="tab${k===cur?' on':''}" data-${attr}="${k}">${v.label}</button>`).join('');
 
+const descHead='<button class="desc-head" aria-expanded="true" title="Show or hide the description">Description <span class="chev" aria-hidden="true">&#9660;</span></button>';
 function descHtml(title,fn,clin,extra){
-  if(!title)return '<div class="desc-head">Description</div><div class="desc-body"><p class="empty">Tap a numbered label to see its name, function and clinical correlation.</p></div>';
-  return `<div class="desc-head">Description</div><div class="desc-body"><dl>
+  if(!title)return descHead+'<div class="desc-body"><p class="empty">Tap a numbered label to see its name, function and clinical correlation.</p></div>';
+  return `${descHead}<div class="desc-body"><dl>
     <dt>Name</dt><dd class="name">${title}</dd>
     ${extra?`<dt>At this level</dt><dd>${extra}</dd>`:''}
     <dt>Function</dt><dd>${fn}</dd>
@@ -399,7 +408,7 @@ function descHtml(title,fn,clin,extra){
 // Show one structure in the description card of a page, and highlight its pins and chips
 function select(page,id){
   const d=DATA[id];
-  page.querySelector('.desc').innerHTML=descHtml(d.name,d.fn,d.clin);
+  page.querySelector('.desc').innerHTML=descHtml(d.name,d.fn,d.clin);updateDesc();
   page.querySelectorAll('[data-id]').forEach(el=>el.classList.toggle('on',el.dataset.id===id));
   if(page.id==='p-views'&&view3d)view3d.highlight(id);
 }
@@ -465,6 +474,7 @@ function renderTracts(){
   $('#p-tracts .desc').innerHTML=descHtml(`${t.name}${L?' at the '+L.label.toLowerCase():''}`,`<b>${t.dir}.</b> ${t.fn}`,t.clin,L?t.lv[L.k][1]:'');
   renderHisto(t);
   if(loc3d)loc3d.setTract(t,st.level);
+  updateDesc();
 }
 
 /* Histology sketch of the open medulla, with the active tract highlighted (left side) */
@@ -626,6 +636,26 @@ document.addEventListener('click',e=>{
 });
 // Keyboard: Enter or Space on an SVG pin / level acts like a click
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.pin,.level')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
+
+/* Description card: shrinks to its header + name once the page is scrolled down.
+   Tapping the header opens or closes it by hand.
+   descMode: 'auto' (follow scrolling), 'open' or 'closed' (chosen by tapping). */
+let descMode='auto';
+function updateDesc(){
+  const scrolled=scrollY>140;
+  if(!scrolled&&descMode==='open')descMode='auto';   // back at the top: follow scrolling again
+  const mini=descMode==='closed'||(descMode==='auto'&&scrolled);
+  document.querySelectorAll('.desc').forEach(d=>{
+    d.classList.toggle('mini',mini);
+    const btn=d.querySelector('.desc-head');if(btn)btn.setAttribute('aria-expanded',!mini);
+  });
+}
+addEventListener('scroll',updateDesc,{passive:true});
+document.addEventListener('click',e=>{
+  const head=e.target.closest('.desc-head');if(!head)return;
+  descMode=head.closest('.desc').classList.contains('mini')?'open':'closed';
+  updateDesc();
+});
 
 const PAGES=['views','sections','tracts','compare'];
 function route(){
